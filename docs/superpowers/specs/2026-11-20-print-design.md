@@ -153,6 +153,8 @@ corruption          0–1                   unrest              0–1
 
 **States:** `calm → warming → acute → run → default → fallen`
 
+**Bankrupt** means `default` or `fallen`. `run` is not bankrupt — it is a currency in flight, and it can still be rescued. The distinction matters because it is the win condition.
+
 - `calm`: perceived inflation low, institutions intact
 - `warming`: wages start chasing, first rate hikes
 - `acute`: indexation active, currency sliding, protests
@@ -203,13 +205,17 @@ Counterplay is telegraphed, never hidden. Each response has a visible cause and 
 | IMF program | A country reaches `acute` | Restores `cbIndependence`, cuts `capture` |
 | Capital controls | A currency run begins | Cuts trade links, halves spread |
 | **Dollarization** | A country's `credibility` is destroyed | Country is *lost to you permanently* |
+| **The Last Anchor** | The final reserve-currency issuer goes `default` | No safe haven remains; every solvent country enters a cascade (below) |
 | **The Pact** | Credibility reaches 0 | Endgame: stable countries adopt a hard-money regime |
 
 ### 8.7 Win and lose
 
-- **Win — "The Denomination":** the world's unit of account stops meaning anything. Concretely: **9 of the 12 Tier 1 economies** are `run` or `fallen`. Tier 1 is the eight largest economies plus the four reserve-currency issuers: United States, China, Germany, Japan, India, United Kingdom, France, Brazil, Italy, Canada, Switzerland, Türkiye. *(Türkiye is in the set as the entry drug — it is the easiest Tier 1 to fall, and it teaches the player that Tier 1 is reachable.)*
+- **Win — "The Denomination":** **all 177 countries are bankrupt** (`default` or `fallen`). Nothing is left that could be a safe haven, so the world's unit of account no longer means anything. There is no partial credit and no "enough damage" threshold — the map must be entirely dark.
+- **The Last Anchor:** the last safe haven is defined as the final `calm`/`warming` **reserve-currency issuer** (United States, euro area, Japan, United Kingdom, Switzerland, China). When it goes `default`, dollarization and capital flight have nowhere to go: every remaining solvent country enters a collapse countdown of **60–90 days**, visible on the globe as an inbound wave. The finale is a countdown you watch, not a checklist you grind — but the countdown only starts because you bankrupted the anchor, and any country lost to dollarization before that point still has to be reached.
 - **Lose — "The New Money":** credibility hits 0 **and 6 or more Tier 1 economies are `calm` or `warming`**. A 30-day countdown starts during which you can still flip a Tier 1 country and break the pact. You are killed by a currency that cannot be printed, and you can watch it happen and fail to stop it.
 - **Joke ending — "Transitory Forever":** stalled with no money, no insight and no entrenchment for 90 days. The world simply gets used to you. Neither win nor lose; a headline.
+
+Tier 1 is the eight largest economies plus the four reserve-currency issuers: United States, China, Germany, Japan, India, United Kingdom, France, Brazil, Italy, Canada, Switzerland, Türkiye. It is no longer the win condition — it is the set that decides whether the Pact can form, and which countries count as anchors.
 
 ### 8.8 Pacing
 
@@ -218,9 +224,11 @@ Counterplay is telegraphed, never hidden. Each response has a visible cause and 
 | Quiet | 0–150 | Small numbers, everything feels fine, you buy concealment |
 | Noticed | 150–400 | First rate shock, first IMF program, first country lost |
 | Cascade | 400–700 | Devaluation loops, defaults, the map turns orange faster than you can act |
-| Endgame | 700+ | The Pact countdown vs. your last three countries |
+| Endgame | 700+ | The Pact countdown vs. your last three countries; then the Last Anchor falls and the map goes dark on its own |
 
-**Pace:** at 1×, one simulated day passes per real second. A 900-day run is therefore ~15 minutes at 1× and ~4 at 4×; with pausing and thinking, a real run lands at 20–25 minutes. Pause is free and encouraged; speed is for the stretches where you are waiting for a spiral to finish.
+**No softlock, by construction.** Every country has at least one trade edge, capital controls can always be broken with money (cost scales with resistance), and a country lost to dollarization before the Last Anchor falls must still be reached after it. The win state is therefore always attainable from any surviving position.
+
+**Pace:** at 1×, one simulated day passes per real second. A 1,100-day run is therefore ~18 minutes at 1× and ~5 at 4×; with pausing and thinking, a real run lands at 20–25 minutes. Pause is free and encouraged; speed is for the stretches where you are waiting for a spiral to finish.
 
 **Starting country is chosen, separately from origin.** The origin story is the *mechanism* (Pandemic Stimulus, Energy Shock, War Economy, Emerging Market); the country is the *seed*. Any of the 177 countries can be a start, so every country row derives its own opening state from its stats — no hand-balanced openers. A difficulty star rating is computed from reserves, fiscal room, central-bank independence and existing inflation, and shown on the picker, so choosing Switzerland is visibly choosing hard mode.
 
@@ -366,7 +374,7 @@ src/
 ### 10.4 Determinism and testing
 
 - Seed lives in the save. Same seed + same ordered command list = identical world, always. The test harness replays a recorded command list and asserts a hash of the final state.
-- Vitest covers: tick determinism (golden hash of world state after N ticks), invariants (`0 ≤ capture ≤ 1`, no NaN, money ≥ 0), the perceived/actual gap, spread monotonicity, and a headless 900-day run that must produce a win, a loss and the joke ending from three known seeds.
+- Vitest covers: tick determinism (golden hash of world state after N ticks), invariants (`0 ≤ capture ≤ 1`, no NaN, money ≥ 0), the perceived/actual gap, spread monotonicity, no-softlock reachability, and a headless 1,100-day run that must produce a win, a loss and the joke ending from three known seeds.
 - Playwright covers: tap country → sheet opens with the right name; pinch zoom keeps all countries tappable; a full run to the end screen; offline reload.
 
 ### 10.5 Performance budget
@@ -420,7 +428,8 @@ M0–M2 is the minimum "is this worth continuing" proof. M3 is where it either b
 - **Global credibility is one number**, not per-country. Simpler to read, and it makes the world feel like a single nervous organism. Per-country exposure still exists as `capture` and `unrest`.
 - **Concealment is bi-directional**: it hides *your* inflation from the world, and it also hides the truth from you until you've bought the capture. That discomfort is deliberate.
 - **177 countries, not 190 and not 24 regions.** The set is defined by the geometry that actually ships, so "every country is clickable" is true by construction rather than by promise.
-- **Win/lose are counted in Tier 1 economies**, not percentages: 9 of 12 fallen to win, 6 of 12 stable when credibility dies to lose.
+- **Win/lose have different accounting.** Win is literal and total: all 177 countries bankrupt. Lose is political: 6 of 12 Tier 1 stable when credibility dies. The Tier 1 set therefore decides the Pact and defines the anchors, not the victory.
+- **The Last Anchor cascade** exists so the last ten minutes of a winning run are a countdown rather than a hunt for a country behind capital controls. Same requirement, better ending.
 - **The globe rotates to the tapped country.** This solves fat fingers without shrinking ambition.
 - **Canvas 2D, not SVG or WebGL.** Fast enough, no extra dependency, and an ID-buffer makes hit testing exact at every zoom.
 - **No audio in v1.** A drone and a rate-hike sting would be great; they're not worth the first-build risk.
