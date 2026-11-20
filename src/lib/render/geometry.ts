@@ -23,7 +23,8 @@ interface FeatureLike {
  * not wait for geometry parsing, and so tests can await it.
  */
 export async function loadGeometry(): Promise<CountryGeometry[]> {
-	const topology = (await import('world-atlas/countries-110m.json')).default as unknown as TopologyLike;
+	const topology = (await import('world-atlas/countries-110m.json'))
+		.default as unknown as TopologyLike;
 	// `feature` accepts a Topology and one of its objects; the JSON import is
 	// untyped at this boundary, so the cast is the narrowest place to pay for it.
 	const collection = feature(topology as never, topology.objects.countries as never) as unknown as {

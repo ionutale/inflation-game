@@ -7,7 +7,7 @@ const view = (over: Partial<View> = {}): View => ({
 	zoom: 1,
 	width: 390,
 	height: 844,
-	...over
+	...over,
 });
 
 describe('projection', () => {

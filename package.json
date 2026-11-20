@@ -4,14 +4,16 @@
 	"version": "0.1.0",
 	"type": "module",
 	"packageManager": "pnpm@12.6.0",
-	"engines": { "node": ">=24" },
+	"engines": {
+		"node": ">=24"
+	},
 	"scripts": {
 		"dev": "vite dev --host 0.0.0.0 --port 5221",
 		"build": "vite build",
 		"preview": "vite preview --host 0.0.0.0 --port 5221",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
-		"test:e2e": "pnpm build && playwright test",
+		"test:e2e": "pnpm build && playwright test && node scripts/check-bundle.mjs",
 		"size": "node scripts/check-bundle.mjs",
 		"format": "prettier --write ."
 	},

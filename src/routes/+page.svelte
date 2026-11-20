@@ -123,6 +123,7 @@
 		}
 
 		installTestHook({
+			ready: () => geometry.length > 0,
 			select: (name) => {
 				selected = name;
 				draw();
@@ -135,7 +136,7 @@
 			projectCountry: (name) => {
 				const country = geometry.find((g) => g.name === name);
 				return country ? countryCentroid(view, country) : { x: 0, y: 0, visible: false };
-			}
+			},
 		});
 
 		void loadGeometry().then((loaded: CountryGeometry[]) => {
@@ -153,15 +154,17 @@
 	});
 </script>
 
-<canvas
-	bind:this={canvas}
-	data-testid="globe-canvas"
-	aria-label="World map"
-	onpointerdown={onPointerDown}
-	onpointermove={onPointerMove}
-	onpointerup={onPointerUp}
-	onpointercancel={onPointerUp}
-></canvas>
+<main aria-label="World">
+	<canvas
+		bind:this={canvas}
+		data-testid="globe-canvas"
+		aria-label="World map"
+		onpointerdown={onPointerDown}
+		onpointermove={onPointerMove}
+		onpointerup={onPointerUp}
+		onpointercancel={onPointerUp}
+	></canvas>
+</main>
 
 {#if selectedRow}
 	<CountryStub

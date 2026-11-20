@@ -13,7 +13,7 @@ const TIER_1 = [
 	'Italy',
 	'Canada',
 	'Switzerland',
-	'Turkey'
+	'Turkey',
 ];
 
 describe('country rows', () => {
@@ -22,7 +22,11 @@ describe('country rows', () => {
 	});
 
 	it('has exactly the twelve tier 1 economies', () => {
-		expect(COUNTRIES.filter((c) => c.tier === 1).map((c) => c.name).sort()).toEqual([...TIER_1].sort());
+		expect(
+			COUNTRIES.filter((c) => c.tier === 1)
+				.map((c) => c.name)
+				.sort(),
+		).toEqual([...TIER_1].sort());
 	});
 
 	it('assigns every country a region and a tier', () => {

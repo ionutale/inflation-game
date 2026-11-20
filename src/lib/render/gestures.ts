@@ -26,8 +26,8 @@ function rotateBy(view: View, dx: number, dy: number): View {
 		...view,
 		rotation: {
 			lambda: view.rotation.lambda + dx * perPixel,
-			phi: view.rotation.phi - dy * perPixel
-		}
+			phi: view.rotation.phi - dy * perPixel,
+		},
 	});
 }
 

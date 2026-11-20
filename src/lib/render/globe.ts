@@ -44,7 +44,7 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 			radius * 0.1,
 			cx,
 			cy,
-			radius
+			radius,
 		);
 		fill.addColorStop(0, '#1e2b37');
 		fill.addColorStop(0.7, '#101820');

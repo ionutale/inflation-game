@@ -21,7 +21,9 @@
 				<span>tier <span class="mono" data-testid="country-tier">{tier}</span></span>
 			</p>
 		</div>
-		<button data-testid="country-close" aria-label="Close country panel" onclick={onclose}>✕</button>
+		<button data-testid="country-close" aria-label="Close country panel" onclick={onclose}>
+			✕
+		</button>
 	</div>
 </aside>
 

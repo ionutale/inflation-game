@@ -28,7 +28,7 @@ export function colorId(r: number, g: number, b: number): number | null {
 export function snapToNearestVisible(
 	view: View,
 	tap: { x: number; y: number },
-	geometry: CountryGeometry[]
+	geometry: CountryGeometry[],
 ): string | null {
 	let best: string | null = null;
 	let bestDistance = SNAP_RADIUS_PX;
@@ -78,7 +78,7 @@ export function pickCountry(
 	view: View,
 	tap: { x: number; y: number },
 	geometry: CountryGeometry[],
-	sampler?: PixelSampler
+	sampler?: PixelSampler,
 ): string | null {
 	const sample = sampler ?? createBufferSampler(view, geometry);
 	const pixel = sample(tap.x, tap.y);

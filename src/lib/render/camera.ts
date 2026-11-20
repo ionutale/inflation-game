@@ -6,7 +6,10 @@ export const FLIGHT_MS = 450;
 
 /** The rotation that puts the country's centroid at the centre of the globe. */
 export function targetRotationFor(geometry: CountryGeometry): Rotation {
-	const shape = { type: 'MultiPolygon', coordinates: geometry.rings.map((ring) => [ring]) } as never;
+	const shape = {
+		type: 'MultiPolygon',
+		coordinates: geometry.rings.map((ring) => [ring]),
+	} as never;
 	const [lon, lat] = geoCentroid(shape) as [number, number];
 	return { lambda: -lon, phi: -lat };
 }
@@ -28,7 +31,7 @@ function easeOutCubic(t: number): number {
 export function flyTo(
 	from: View,
 	target: { country: CountryGeometry; zoom: number },
-	progress: number
+	progress: number,
 ): View {
 	const t = easeOutCubic(Math.min(1, Math.max(0, progress)));
 	const to = targetRotationFor(target.country);
@@ -37,8 +40,8 @@ export function flyTo(
 		...from,
 		rotation: {
 			lambda: from.rotation.lambda + shortestDelta(from.rotation.lambda, to.lambda) * t,
-			phi: from.rotation.phi + (to.phi - from.rotation.phi) * t
+			phi: from.rotation.phi + (to.phi - from.rotation.phi) * t,
 		},
-		zoom: from.zoom + (target.zoom - from.zoom) * t
+		zoom: from.zoom + (target.zoom - from.zoom) * t,
 	});
 }
