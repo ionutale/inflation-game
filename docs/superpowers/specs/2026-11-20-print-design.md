@@ -319,7 +319,7 @@ Drag to move between states; tap-outside closes. The globe stays visible and int
 - `adapter({ fallback: '200.html' })` inside `sveltekit()` in `vite.config.ts`; no `svelte.config.js`.
 - `export const ssr = false; export const prerender = false;` in `src/routes/+layout.ts`.
 - `#lib` alias for imports; relative imports in tests.
-- **No simulation dependencies.** Geometry only: `world-atlas` (110m TopoJSON) + `topojson-client`, both bundled.
+- **No simulation dependencies.** Rendering may use `d3-geo` (orthographic projection with correct horizon clipping), `world-atlas` (110m TopoJSON) and `topojson-client`. The simulation itself has no dependencies at all.
 
 ### 10.2 Structure
 
@@ -431,7 +431,7 @@ M0–M2 is the minimum "is this worth continuing" proof. M3 is where it either b
 - **Win/lose have different accounting.** Win is literal and total: all 177 countries bankrupt. Lose is political: 6 of 12 Tier 1 stable when credibility dies. The Tier 1 set therefore decides the Pact and defines the anchors, not the victory.
 - **The Last Anchor cascade** exists so the last ten minutes of a winning run are a countdown rather than a hunt for a country behind capital controls. Same requirement, better ending.
 - **The globe rotates to the tapped country.** This solves fat fingers without shrinking ambition.
-- **Canvas 2D, not SVG or WebGL.** Fast enough, no extra dependency, and an ID-buffer makes hit testing exact at every zoom.
+- **Canvas 2D with `d3-geo` for projection, not SVG and not WebGL.** `d3-geo` handles horizon clipping correctly, which hand-rolled orthographic maths gets wrong at the limb; the canvas plus an ID buffer makes hit testing exact at every zoom.
 - **No audio in v1.** A drone and a rate-hike sting would be great; they're not worth the first-build risk.
 - **English only.** No i18n plumbing in v1, but no hard-coded string concatenation either.
 
