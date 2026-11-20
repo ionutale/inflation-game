@@ -1,25 +1,118 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { CountryGeometry } from '../lib/render/geometry';
-	import { loadGeometry } from '../lib/render/geometry';
+	import { COUNTRIES, type CountryRow } from '../lib/game/content/countries';
+	import { FLIGHT_MS, flyTo } from '../lib/render/camera';
+	import { beginGesture, endGesture, moveGesture, type GestureState } from '../lib/render/gestures';
+	import { loadGeometry, type CountryGeometry } from '../lib/render/geometry';
 	import { createGlobe, type Globe } from '../lib/render/globe';
-	import type { View } from '../lib/render/projection';
+	import { pickCountry } from '../lib/render/hit-test';
+	import { clampView, countryCentroid, type View } from '../lib/render/projection';
+	import { installTestHook } from '../lib/test-hook';
+	import CountryStub from '../lib/ui/CountryStub.svelte';
+
+	const TAP_SLOP_PX = 8;
+	const FLY_ZOOM = 2.6;
 
 	let canvas: HTMLCanvasElement;
 	let globe: Globe | null = null;
+	let geometry: CountryGeometry[] = [];
 
 	/** Start over the Atlantic: the Americas and Europe both in view. */
-	const view: View = { rotation: { lambda: -20, phi: -15 }, zoom: 1, width: 390, height: 844 };
+	let view: View = { rotation: { lambda: -20, phi: -15 }, zoom: 1, width: 390, height: 844 };
+	let gesture: GestureState = { pointers: [], view };
+
+	let selected = $state<string | null>(null);
+	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
+
+	let downPoint: { x: number; y: number } | null = null;
+	let rafId = 0;
+
+	function draw(): void {
+		globe?.draw(view, selected);
+	}
+
+	function cancelFlight(): void {
+		if (rafId) cancelAnimationFrame(rafId);
+		rafId = 0;
+	}
 
 	function fit(): void {
 		if (!canvas) return;
 		const rect = canvas.getBoundingClientRect();
 		if (rect.width === 0 || rect.height === 0) return;
 		const dpr = Math.min(window.devicePixelRatio || 1, 3);
-		view.width = rect.width;
-		view.height = rect.height;
+		view = { ...view, width: rect.width, height: rect.height };
+		gesture = { ...gesture, view };
 		globe?.resize(rect.width, rect.height, dpr);
-		globe?.draw(view, null);
+		draw();
+	}
+
+	function flyToCountry(name: string): void {
+		const country = geometry.find((g) => g.name === name);
+		if (!country) return;
+
+		cancelFlight();
+		const from = { ...view, rotation: { ...view.rotation } };
+		const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+		if (reduced) {
+			view = flyTo(from, { country, zoom: FLY_ZOOM }, 1);
+			draw();
+			return;
+		}
+
+		const started = performance.now();
+		const step = (now: number) => {
+			const progress = Math.min(1, (now - started) / FLIGHT_MS);
+			view = flyTo(from, { country, zoom: FLY_ZOOM }, progress);
+			draw();
+			rafId = progress < 1 ? requestAnimationFrame(step) : 0;
+		};
+		rafId = requestAnimationFrame(step);
+	}
+
+	function handleTap(tap: { x: number; y: number }): void {
+		const hit = pickCountry(view, tap, geometry);
+		if (!hit) {
+			selected = null;
+			draw();
+			return;
+		}
+		selected = hit;
+		draw();
+		flyToCountry(hit);
+	}
+
+	function point(event: PointerEvent): { x: number; y: number } {
+		const rect = canvas.getBoundingClientRect();
+		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+	}
+
+	function onPointerDown(event: PointerEvent): void {
+		canvas.setPointerCapture?.(event.pointerId);
+		cancelFlight();
+		const p = { id: event.pointerId, ...point(event) };
+		gesture = beginGesture({ pointers: gesture.pointers, view }, p);
+		downPoint = gesture.pointers.length === 1 ? p : null;
+	}
+
+	function onPointerMove(event: PointerEvent): void {
+		if (!gesture.pointers.some((p) => p.id === event.pointerId)) return;
+		const before = gesture.pointers.length;
+		gesture = moveGesture(gesture, { id: event.pointerId, ...point(event) });
+		// A pinch in progress is never a tap.
+		if (before > 1) downPoint = null;
+		view = gesture.view;
+		draw();
+	}
+
+	function onPointerUp(event: PointerEvent): void {
+		const p = { id: event.pointerId, ...point(event) };
+		const wasSingle = gesture.pointers.length === 1;
+		const moved = downPoint ? Math.hypot(downPoint.x - p.x, downPoint.y - p.y) : Infinity;
+		gesture = endGesture(gesture, p);
+
+		if (wasSingle && moved <= TAP_SLOP_PX) handleTap(p);
+		downPoint = null;
 	}
 
 	onMount(() => {
@@ -29,18 +122,58 @@
 			observer.observe(canvas);
 		}
 
-		void loadGeometry().then((geometry: CountryGeometry[]) => {
+		installTestHook({
+			select: (name) => {
+				selected = name;
+				draw();
+			},
+			selected: () => selected,
+			zoomTo: (zoom) => {
+				view = clampView({ ...view, zoom });
+				draw();
+			},
+			projectCountry: (name) => {
+				const country = geometry.find((g) => g.name === name);
+				return country ? countryCentroid(view, country) : { x: 0, y: 0, visible: false };
+			}
+		});
+
+		void loadGeometry().then((loaded: CountryGeometry[]) => {
 			// The component can unmount while geometry is still parsing.
 			if (!canvas) return;
+			geometry = loaded;
 			globe = createGlobe({ canvas, geometry });
 			fit();
 		});
 
-		return () => observer?.disconnect();
+		return () => {
+			observer?.disconnect();
+			cancelFlight();
+		};
 	});
 </script>
 
-<canvas bind:this={canvas} data-testid="globe-canvas" aria-label="World map"></canvas>
+<canvas
+	bind:this={canvas}
+	data-testid="globe-canvas"
+	aria-label="World map"
+	onpointerdown={onPointerDown}
+	onpointermove={onPointerMove}
+	onpointerup={onPointerUp}
+	onpointercancel={onPointerUp}
+></canvas>
+
+{#if selectedRow}
+	<CountryStub
+		name={selectedRow.name}
+		region={selectedRow.region}
+		tier={selectedRow.tier}
+		onclose={() => {
+			selected = null;
+			draw();
+		}}
+	/>
+{/if}
 
 <style>
 	canvas {
