@@ -11,4 +11,12 @@ describe('globe', () => {
 		globe.resize(390, 844, 3);
 		expect(canvas.width).toBe(1170);
 	});
+
+	it('leaves the CSS box to CSS and only sizes the backing store', () => {
+		const canvas = document.createElement('canvas');
+		const globe = createGlobe({ canvas, geometry: [] });
+		globe.resize(390, 844, 3);
+		expect(canvas.style.width).toBe('');
+		expect(canvas.style.height).toBe('');
+	});
 });

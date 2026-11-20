@@ -1,7 +1,7 @@
 import { geoGraticule10, geoPath } from 'd3-geo';
 import type { CountryGeometry } from './geometry';
 import { heatColor, heatEdge, type Heat } from './heat';
-import { countryPath, createProjection, globeRadius, type View } from './projection';
+import { countryFeature, createProjection, globeRadius, type View } from './projection';
 
 export interface GlobeOptions {
 	canvas: HTMLCanvasElement;
@@ -9,6 +9,7 @@ export interface GlobeOptions {
 }
 
 export interface Globe {
+	/** Sizes the backing store. The CSS box belongs to CSS, never to this call. */
 	resize(width: number, height: number, dpr: number): void;
 	draw(view: View, selection: string | null): void;
 	destroy(): void;
@@ -29,8 +30,6 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 		dpr = nextDpr;
 		canvas.width = Math.round(nextWidth * nextDpr);
 		canvas.height = Math.round(nextHeight * nextDpr);
-		canvas.style.width = `${nextWidth}px`;
-		canvas.style.height = `${nextHeight}px`;
 		context?.setTransform(nextDpr, 0, 0, nextDpr, 0, 0);
 	}
 
@@ -44,7 +43,7 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 			radius * 0.1,
 			cx,
 			cy,
-			radius,
+			radius
 		);
 		fill.addColorStop(0, '#1e2b37');
 		fill.addColorStop(0.7, '#101820');
@@ -53,14 +52,6 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 		ctx.arc(cx, cy, radius, 0, Math.PI * 2);
 		ctx.fillStyle = fill;
 		ctx.fill();
-	}
-
-	function drawGraticule(ctx: CanvasRenderingContext2D, view: View): void {
-		const d = geoPath(createProjection(view))(geoGraticule10() as never);
-		if (!d) return;
-		ctx.strokeStyle = 'rgba(139, 152, 168, 0.12)';
-		ctx.lineWidth = 0.5;
-		ctx.stroke(new Path2D(d));
 	}
 
 	function draw(view: View, selection: string | null): void {
@@ -74,28 +65,42 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 		const cx = view.width / 2;
 		const cy = view.height / 2;
 		const radius = globeRadius(view);
+
+		// One projection and one path generator per frame, streaming straight
+		// into the context instead of building SVG strings per country.
+		const toPath = geoPath(createProjection(view), ctx);
+
 		ctx.save();
 		ctx.beginPath();
 		ctx.arc(cx, cy, radius, 0, Math.PI * 2);
 		ctx.clip();
-		drawGraticule(ctx, view);
+
+		const graticule = toPath(geoGraticule10() as never);
+		if (graticule) {
+			ctx.strokeStyle = 'rgba(139, 152, 168, 0.12)';
+			ctx.lineWidth = 0.5;
+			ctx.stroke();
+		}
 
 		for (const country of geometry) {
 			// No simulation yet: every country starts calm. Heat arrives in plan 2.
 			const heat: Heat = 0;
-			const path = countryPath(view, country);
-			ctx.fillStyle = country.name === selection ? heatColor(3) : heatColor(heat);
-			ctx.fill(path);
-			ctx.strokeStyle = country.name === selection ? '#f6c9a8' : heatEdge(heat);
-			ctx.lineWidth = country.name === selection ? SELECTION_RING : CALM_EDGE;
-			ctx.stroke(path);
+			const chosen = country.name === selection;
+
+			ctx.beginPath();
+			toPath(countryFeature(country) as never);
+			ctx.fillStyle = chosen ? heatColor(3) : heatColor(heat);
+			ctx.fill();
+			ctx.strokeStyle = chosen ? '#f6c9a8' : heatEdge(heat);
+			ctx.lineWidth = chosen ? SELECTION_RING : CALM_EDGE;
+			ctx.stroke();
 		}
 		ctx.restore();
 	}
 
 	function destroy(): void {
-		// Nothing to release yet: the renderer owns no listeners or offscreen
-		// buffers. Kept so callers can treat every renderer the same way.
+		// No listeners or buffers are owned here; the hit-test buffer is cached
+		// in its own module and keyed by the view.
 	}
 
 	return { resize, draw, destroy };

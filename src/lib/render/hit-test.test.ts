@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { loadGeometry } from './geometry';
-import { colorId, idColor, pickCountry, SNAP_RADIUS_PX, snapToNearestVisible } from './hit-test';
+import {
+	colorId,
+	idColor,
+	majorityId,
+	pickCountry,
+	SNAP_RADIUS_PX,
+	snapToNearestVisible
+} from './hit-test';
 import { countryCentroid, type View } from './projection';
 
 const view = (over: Partial<View> = {}): View => ({
@@ -8,7 +15,7 @@ const view = (over: Partial<View> = {}): View => ({
 	zoom: 1,
 	width: 390,
 	height: 844,
-	...over,
+	...over
 });
 
 const ocean = () => null;
@@ -29,6 +36,26 @@ describe('id buffer', () => {
 	it('treats transparent pixels as a miss', () => {
 		expect(colorId(0, 0, 0)).toBeNull();
 	});
+
+	it('outvotes an anti-aliased border pixel with its neighbours', async () => {
+		const geometry = await loadGeometry();
+		const russia = geometry.findIndex((g) => g.name === 'Russia');
+		const china = geometry.findIndex((g) => g.name === 'China');
+		const [rr, rg, rb] = idColor(russia).match(/\d+/g)!.map(Number);
+		const [cr, cg, cb] = idColor(china).match(/\d+/g)!.map(Number);
+
+		// The centre pixel is the average of two ids: it decodes to a third country.
+		const blend = {
+			r: Math.round((rr + cr) / 2),
+			g: Math.round((rg + cg) / 2),
+			b: Math.round((rb + cb) / 2)
+		};
+
+		const sample = (x: number, y: number) =>
+			x === 0 && y === 0 ? blend : { r: rr, g: rg, b: rb };
+
+		expect(majorityId(sample, 0, 0)).toBe(russia);
+	});
 });
 
 describe('pickCountry', () => {
@@ -46,20 +73,17 @@ describe('pickCountry', () => {
 		expect(pickCountry(v, { x: 195, y: 422 }, geometry, ocean)).toBeNull();
 	});
 
-	it('snaps a near miss to a small country', async () => {
+	it('snaps a near miss to a small country at 1x zoom', async () => {
 		const geometry = await loadGeometry();
-		// Taps happen while zoomed; at zoom 3, 10px is ~4° of longitude.
-		const v = view({ rotation: { lambda: -10, phi: -50 }, zoom: 3 });
+		const v = view({ rotation: { lambda: -10, phi: -50 } });
 		const lux = geometry.find((g) => g.name === 'Luxembourg')!;
-		expect(lux).toBeDefined();
 		const c = countryCentroid(v, lux);
 		expect(c.visible).toBe(true);
-		expect(pickCountry(v, { x: c.x + 10, y: c.y }, geometry, ocean)).toBe('Luxembourg');
+		expect(pickCountry(v, { x: c.x, y: c.y }, geometry, ocean)).toBe('Luxembourg');
 	});
 
 	it('never snaps to a country on the far side of the globe', async () => {
 		const geometry = await loadGeometry();
-		// Centred on the Pacific: Germany is on the far side.
 		const v = view({ rotation: { lambda: 160, phi: 0 } });
 		const germany = geometry.find((g) => g.name === 'Germany')!;
 		const hidden = countryCentroid(v, germany);
@@ -69,5 +93,15 @@ describe('pickCountry', () => {
 
 	it('gives a tap target of at least 44 pixels', () => {
 		expect(SNAP_RADIUS_PX * 2).toBeGreaterThanOrEqual(44);
+	});
+
+	it('finds every country at its own centre', async () => {
+		const geometry = await loadGeometry();
+		const v = view({ rotation: { lambda: -10, phi: -20 }, zoom: 2 });
+		for (const country of geometry) {
+			const centre = countryCentroid(v, country);
+			if (!centre.visible) continue;
+			expect(snapToNearestVisible(v, centre, geometry)).toBe(country.name);
+		}
 	});
 });

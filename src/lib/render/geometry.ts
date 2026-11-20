@@ -3,8 +3,8 @@ import { feature } from 'topojson-client';
 export interface CountryGeometry {
 	/** Feature name from the 110m TopoJSON — the same string used in `COUNTRIES`. */
 	name: string;
-	/** Exterior rings only, in [lon, lat] degrees. Interior holes are dropped. */
-	rings: [number, number][][];
+	/** Each polygon is `[exterior, ...holes]`, in [lon, lat] degrees. */
+	polygons: [number, number][][][];
 }
 
 interface TopologyLike {
@@ -21,10 +21,12 @@ interface FeatureLike {
 /**
  * The bundled world, at 110m resolution. Loaded lazily so the first paint does
  * not wait for geometry parsing, and so tests can await it.
+ *
+ * Interior rings are kept: South Africa's hole is Lesotho, and dropping it
+ * would paint over a country that must stay selectable.
  */
 export async function loadGeometry(): Promise<CountryGeometry[]> {
-	const topology = (await import('world-atlas/countries-110m.json'))
-		.default as unknown as TopologyLike;
+	const topology = (await import('world-atlas/countries-110m.json')).default as unknown as TopologyLike;
 	// `feature` accepts a Topology and one of its objects; the JSON import is
 	// untyped at this boundary, so the cast is the narrowest place to pay for it.
 	const collection = feature(topology as never, topology.objects.countries as never) as unknown as {
@@ -37,13 +39,13 @@ export async function loadGeometry(): Promise<CountryGeometry[]> {
 		// Antarctica has no economy to inflate and no row in COUNTRIES.
 		if (name === 'Antarctica') continue;
 
-		const rings: [number, number][][] = [];
+		const polygons: [number, number][][][] = [];
 		if (f.geometry.type === 'Polygon') {
-			rings.push(f.geometry.coordinates[0]);
+			polygons.push(f.geometry.coordinates);
 		} else {
-			for (const polygon of f.geometry.coordinates) rings.push(polygon[0]);
+			for (const polygon of f.geometry.coordinates) polygons.push(polygon);
 		}
-		countries.push({ name, rings });
+		countries.push({ name, polygons });
 	}
 
 	return countries.sort((a, b) => a.name.localeCompare(b.name));

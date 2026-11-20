@@ -20,6 +20,13 @@ describe('camera', () => {
 		expect(flyTo(view, { country: argentina, zoom: 2.6 }, 0).rotation).toEqual(view.rotation);
 	});
 
+	it('never reverts the live view size', async () => {
+		const argentina = (await loadGeometry()).find((g) => g.name === 'Argentina')!;
+		const frame = flyTo(view, { country: argentina, zoom: 2.6 }, 0.5);
+		expect('width' in frame).toBe(false);
+		expect('height' in frame).toBe(false);
+	});
+
 	it('takes the short way around the globe', async () => {
 		const chile = (await loadGeometry()).find((g) => g.name === 'Chile')!;
 		const from: View = { ...view, rotation: { lambda: 170, phi: 0 } };

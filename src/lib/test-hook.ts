@@ -4,6 +4,7 @@ export interface PrintTestApi {
 	select: (name: string | null) => void;
 	selected: () => string | null;
 	zoomTo: (zoom: number) => void;
+	centerOn: (name: string) => void;
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
 }
 

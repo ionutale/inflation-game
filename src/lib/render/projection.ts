@@ -33,6 +33,11 @@ export function createProjection(view: View): GeoProjection {
 		.scale(globeRadius(view));
 }
 
+/** The country as a spherical MultiPolygon, holes included. */
+export function countryFeature(geometry: CountryGeometry): GeoJSON.MultiPolygon {
+	return { type: 'MultiPolygon', coordinates: geometry.polygons };
+}
+
 function clamp(value: number, min: number, max: number): number {
 	if (!Number.isFinite(value)) return min;
 	return Math.min(max, Math.max(min, value));
@@ -41,7 +46,7 @@ function clamp(value: number, min: number, max: number): number {
 /** Wrap into (-180, 180] without ever returning `-0`. */
 function wrapLambda(lambda: number): number {
 	if (!Number.isFinite(lambda)) return 0;
-	const wrapped = ((((lambda + 180) % 360) + 360) % 360) - 180;
+	const wrapped = (((lambda + 180) % 360) + 360) % 360 - 180;
 	return wrapped === 0 ? 0 : wrapped;
 }
 
@@ -50,9 +55,9 @@ export function clampView(view: View): View {
 		...view,
 		rotation: {
 			lambda: wrapLambda(view.rotation.lambda),
-			phi: clamp(view.rotation.phi, -MAX_PHI, MAX_PHI),
+			phi: clamp(view.rotation.phi, -MAX_PHI, MAX_PHI)
 		},
-		zoom: clamp(view.zoom, MIN_ZOOM, MAX_ZOOM),
+		zoom: clamp(view.zoom, MIN_ZOOM, MAX_ZOOM)
 	};
 }
 
@@ -63,7 +68,7 @@ function isVisible(view: View, lonLat: [number, number]): boolean {
 
 export function projectPoint(
 	view: View,
-	lonLat: [number, number],
+	lonLat: [number, number]
 ): { x: number; y: number; visible: boolean } {
 	const projected = createProjection(view)(lonLat);
 	const visible = isVisible(view, lonLat);
@@ -76,12 +81,9 @@ export function projectPoint(
  * context; the path never carries DPR.
  */
 export function countryPath(view: View, geometry: CountryGeometry): Path2D {
-	const toPath = geoPath(createProjection(view));
+	const d = geoPath(createProjection(view))(countryFeature(geometry) as never);
 	const path = new Path2D();
-	for (const ring of geometry.rings) {
-		const d = toPath({ type: 'Polygon', coordinates: [ring] } as never);
-		if (d) path.addPath(new Path2D(d));
-	}
+	if (d) path.addPath(new Path2D(d));
 	return path;
 }
 
@@ -92,17 +94,13 @@ export function countryPath(view: View, geometry: CountryGeometry): Path2D {
  */
 export function countryCentroid(
 	view: View,
-	geometry: CountryGeometry,
+	geometry: CountryGeometry
 ): { x: number; y: number; visible: boolean } {
-	const shape = {
-		type: 'MultiPolygon',
-		coordinates: geometry.rings.map((ring) => [ring]),
-	} as never;
-	const centroid = geoCentroid(shape) as [number, number];
+	const centroid = geoCentroid(countryFeature(geometry) as never) as [number, number];
 	const projected = createProjection(view)(centroid);
 	return {
 		x: projected?.[0] ?? Number.NaN,
 		y: projected?.[1] ?? Number.NaN,
-		visible: isVisible(view, centroid),
+		visible: isVisible(view, centroid)
 	};
 }

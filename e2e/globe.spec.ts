@@ -11,13 +11,43 @@ test('tap a country, then tap the ocean', async ({ page }) => {
 	await expect(page.getByTestId('country-stub')).toHaveCount(0);
 });
 
+test('every country can be selected at its own centre, including Lesotho', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+
+	for (const name of ['Lesotho', 'South Africa', 'Luxembourg', 'Chile']) {
+		// Look at the country first; a globe can only show one hemisphere.
+		await page.evaluate((country) => window.__print!.centerOn(country), name);
+		await page.evaluate(() => window.__print!.select(null));
+		const point = await page.evaluate((country) => window.__print!.projectCountry(country), name);
+		expect(point.visible, `${name} should be on the near side`).toBe(true);
+		await page.touchscreen.tap(point.x, point.y);
+		await expect(page.getByTestId('country-name')).toHaveText(name);
+	}
+});
+
 test('pinch zoom keeps countries tappable', async ({ page }) => {
 	await page.goto('/?test=1');
 	await page.waitForFunction(() => Boolean(window.__print?.ready()));
 	await page.evaluate(() => window.__print!.zoomTo(3));
-	const argentina = await page.evaluate(() => window.__print!.projectCountry('Algeria'));
-	await page.touchscreen.tap(argentina.x, argentina.y);
+	const algeria = await page.evaluate(() => window.__print!.projectCountry('Algeria'));
+	await page.touchscreen.tap(algeria.x, algeria.y);
 	await expect(page.getByTestId('country-name')).toHaveText('Algeria');
+});
+
+test('the canvas re-fits when the viewport rotates to landscape', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+
+	await page.setViewportSize({ width: 844, height: 390 });
+	await expect
+		.poll(() => page.evaluate(() => document.querySelector('canvas')!.clientWidth))
+		.toBe(844);
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect
+		.poll(() => page.evaluate(() => document.querySelector('canvas')!.clientWidth))
+		.toBe(390);
 });
 
 test('no console errors and no accessibility violations', async ({ page }) => {

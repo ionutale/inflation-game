@@ -20,6 +20,41 @@ export function colorId(r: number, g: number, b: number): number | null {
 	return n === 0 ? null : n - 1;
 }
 
+const VOTE_OFFSETS: [number, number][] = [
+	[0, 0],
+	[2, 0],
+	[-2, 0],
+	[0, 2],
+	[0, -2]
+];
+
+/**
+ * The majority id of five samples around a point. Border pixels are blended
+ * colours that decode to a third, unrelated country, so a single sample is not
+ * trustworthy; the neighbours of a border pixel are real ids and outvote it.
+ * Returns null when nothing has a majority, which falls through to snapping.
+ */
+export function majorityId(sample: PixelSampler, x: number, y: number): number | null {
+	const votes = new Map<number, number>();
+	for (const [dx, dy] of VOTE_OFFSETS) {
+		const pixel = sample(x + dx, y + dy);
+		if (!pixel) continue;
+		const id = colorId(pixel.r, pixel.g, pixel.b);
+		if (id === null) continue;
+		votes.set(id, (votes.get(id) ?? 0) + 1);
+	}
+
+	let best: number | null = null;
+	let bestVotes = 0;
+	for (const [id, count] of votes) {
+		if (count > bestVotes) {
+			bestVotes = count;
+			best = id;
+		}
+	}
+	return bestVotes >= 3 ? best : null;
+}
+
 /**
  * Nearest country whose centroid is on the near side of the globe, within
  * `SNAP_RADIUS_PX`. A country that has rotated to the back is never a candidate,
@@ -28,7 +63,7 @@ export function colorId(r: number, g: number, b: number): number | null {
 export function snapToNearestVisible(
 	view: View,
 	tap: { x: number; y: number },
-	geometry: CountryGeometry[],
+	geometry: CountryGeometry[]
 ): string | null {
 	let best: string | null = null;
 	let bestDistance = SNAP_RADIUS_PX;
@@ -69,22 +104,46 @@ function createBufferSampler(view: View, geometry: CountryGeometry[]): PixelSamp
 	};
 }
 
+interface CachedBuffer {
+	key: string;
+	sample: PixelSampler;
+}
+
+/** One buffer per view; a drag or a flight invalidates it. */
+let cachedBuffer: CachedBuffer | null = null;
+
+function bufferKey(view: View, geometry: CountryGeometry[]): string {
+	return [
+		view.rotation.lambda.toFixed(3),
+		view.rotation.phi.toFixed(3),
+		view.zoom.toFixed(3),
+		Math.round(view.width),
+		Math.round(view.height),
+		geometry.length
+	].join('|');
+}
+
+function bufferSampler(view: View, geometry: CountryGeometry[]): PixelSampler {
+	const key = bufferKey(view, geometry);
+	if (cachedBuffer && cachedBuffer.key === key) return cachedBuffer.sample;
+	const sample = createBufferSampler(view, geometry);
+	cachedBuffer = { key, sample };
+	return sample;
+}
+
 /**
- * Exact selection from the offscreen ID buffer, then a nearest-centroid snap for
- * fingers that landed beside a country rather than on it. `sampler` exists so
- * the logic is testable without a canvas implementation.
+ * Exact selection from the cached offscreen ID buffer, then a nearest-centroid
+ * snap for fingers that landed beside a country. `sampler` exists so the logic
+ * is testable without a canvas implementation.
  */
 export function pickCountry(
 	view: View,
 	tap: { x: number; y: number },
 	geometry: CountryGeometry[],
-	sampler?: PixelSampler,
+	sampler?: PixelSampler
 ): string | null {
-	const sample = sampler ?? createBufferSampler(view, geometry);
-	const pixel = sample(tap.x, tap.y);
-	if (pixel) {
-		const id = colorId(pixel.r, pixel.g, pixel.b);
-		if (id !== null && geometry[id]) return geometry[id].name;
-	}
+	const sample = sampler ?? bufferSampler(view, geometry);
+	const id = majorityId(sample, tap.x, tap.y);
+	if (id !== null && geometry[id]) return geometry[id].name;
 	return snapToNearestVisible(view, tap, geometry);
 }

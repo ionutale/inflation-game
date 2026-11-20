@@ -6,11 +6,10 @@ export const FLIGHT_MS = 450;
 
 /** The rotation that puts the country's centroid at the centre of the globe. */
 export function targetRotationFor(geometry: CountryGeometry): Rotation {
-	const shape = {
+	const [lon, lat] = geoCentroid({
 		type: 'MultiPolygon',
-		coordinates: geometry.rings.map((ring) => [ring]),
-	} as never;
-	const [lon, lat] = geoCentroid(shape) as [number, number];
+		coordinates: geometry.polygons
+	} as never) as [number, number];
 	return { lambda: -lon, phi: -lat };
 }
 
@@ -25,23 +24,24 @@ function easeOutCubic(t: number): number {
 
 /**
  * Interpolates the camera from `from` to the country at `progress` (0..1).
- * Longitude takes the short way round, so the globe never spins the long way
- * to reach a neighbour.
+ *
+ * Returns only rotation and zoom: the caller keeps its own live width/height, so
+ * a resize or rotation during a flight is never reverted on the next frame.
  */
 export function flyTo(
 	from: View,
 	target: { country: CountryGeometry; zoom: number },
-	progress: number,
-): View {
+	progress: number
+): { rotation: Rotation; zoom: number } {
 	const t = easeOutCubic(Math.min(1, Math.max(0, progress)));
 	const to = targetRotationFor(target.country);
-
-	return clampView({
+	const next = clampView({
 		...from,
 		rotation: {
 			lambda: from.rotation.lambda + shortestDelta(from.rotation.lambda, to.lambda) * t,
-			phi: from.rotation.phi + (to.phi - from.rotation.phi) * t,
+			phi: from.rotation.phi + (to.phi - from.rotation.phi) * t
 		},
-		zoom: from.zoom + (target.zoom - from.zoom) * t,
+		zoom: from.zoom + (target.zoom - from.zoom) * t
 	});
+	return { rotation: next.rotation, zoom: next.zoom };
 }
