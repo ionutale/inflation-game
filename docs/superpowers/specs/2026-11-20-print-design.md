@@ -136,7 +136,7 @@ The player never sees `actual` until they've captured the statistics office, at 
 
 Credibility is the world's shield, not yours: it starts at 100 and you are spending someone else's money. That inversion is the whole joke.
 
-**Insight is one global pool. Money is spent per country. Capture is per country.** That asymmetry is deliberate and load-bearing — see §8.5. You evolve once, but you occupy 177 times.
+**Insight is one global pool. Money is spent per country. Capture is per country.** That asymmetry is deliberate and load-bearing — see §8.5. You evolve once, but you occupy 176 times.
 
 ### 8.3 Per-country state
 
@@ -210,7 +210,7 @@ Counterplay is telegraphed, never hidden. Each response has a visible cause and 
 
 ### 8.7 Win and lose
 
-- **Win — "The Denomination":** **all 177 countries are bankrupt** (`default` or `fallen`). Nothing is left that could be a safe haven, so the world's unit of account no longer means anything. There is no partial credit and no "enough damage" threshold — the map must be entirely dark.
+- **Win — "The Denomination":** **all 176 countries are bankrupt** (`default` or `fallen`). Nothing is left that could be a safe haven, so the world's unit of account no longer means anything. There is no partial credit and no "enough damage" threshold — the map must be entirely dark.
 - **The Last Anchor:** the last safe haven is defined as the final `calm`/`warming` **reserve-currency issuer** (United States, euro area, Japan, United Kingdom, Switzerland, China). When it goes `default`, dollarization and capital flight have nowhere to go: every remaining solvent country enters a collapse countdown of **60–90 days**, visible on the globe as an inbound wave. The finale is a countdown you watch, not a checklist you grind — but the countdown only starts because you bankrupted the anchor, and any country lost to dollarization before that point still has to be reached.
 - **Lose — "The New Money":** credibility hits 0 **and 6 or more Tier 1 economies are `calm` or `warming`**. A 30-day countdown starts during which you can still flip a Tier 1 country and break the pact. You are killed by a currency that cannot be printed, and you can watch it happen and fail to stop it.
 - **Joke ending — "Transitory Forever":** stalled with no money, no insight and no entrenchment for 90 days. The world simply gets used to you. Neither win nor lose; a headline.
@@ -230,7 +230,7 @@ Tier 1 is the eight largest economies plus the four reserve-currency issuers: Un
 
 **Pace:** at 1×, one simulated day passes per real second. A 1,100-day run is therefore ~18 minutes at 1× and ~5 at 4×; with pausing and thinking, a real run lands at 20–25 minutes. Pause is free and encouraged; speed is for the stretches where you are waiting for a spiral to finish.
 
-**Starting country is chosen, separately from origin.** The origin story is the *mechanism* (Pandemic Stimulus, Energy Shock, War Economy, Emerging Market); the country is the *seed*. Any of the 177 countries can be a start, so every country row derives its own opening state from its stats — no hand-balanced openers. A difficulty star rating is computed from reserves, fiscal room, central-bank independence and existing inflation, and shown on the picker, so choosing Switzerland is visibly choosing hard mode.
+**Starting country is chosen, separately from origin.** The origin story is the *mechanism* (Pandemic Stimulus, Energy Shock, War Economy, Emerging Market); the country is the *seed*. Any of the 176 countries can be a start, so every country row derives its own opening state from its stats — no hand-balanced openers. A difficulty star rating is computed from reserves, fiscal room, central-bank independence and existing inflation, and shown on the picker, so choosing Switzerland is visibly choosing hard mode.
 
 ### 8.9 Onboarding
 
@@ -394,7 +394,7 @@ Single JSON blob in `localStorage`, versioned, autosaved every 30 simulated days
 
 The largest non-code effort, and it should be planned as such.
 
-- **177 country rows** — ISO3, name, region, `tier` (1–3), GDP weight, debt/GDP, starting inflation, reserves, central-bank independence, press freedom, corruption. This is exactly the feature set present in `world-atlas` 110m TopoJSON, so content and geometry can never disagree about what exists. Microstates absent from 110m are absent from the game. Approximate, dated to 2025, cited in a comment beside each row so the numbers look deliberate rather than invented.
+- **176 country rows** — `name` (the geometry key), region, `tier` (1–3), GDP weight, debt/GDP, starting inflation, reserves, central-bank independence, press freedom, corruption. This is exactly the feature set present in `world-atlas` 110m TopoJSON, so content and geometry can never disagree about what exists. Microstates absent from 110m are absent from the game. Approximate, dated to 2025, cited in a comment beside each row so the numbers look deliberate rather than invented.
 - **Adjacency + trade weights** — a hand-built table of land borders plus the top financial links, ~400 edges.
 - **25 evolution nodes** — name, cost, effect, credibility cost, one line of flavour.
 - **~120 headlines** — templated with slots for country, figure and quarter, split by phase.
@@ -421,14 +421,14 @@ M0–M2 is the minimum "is this worth continuing" proof. M3 is where it either b
 
 ## 13. Calls I made (check these)
 
-- **Capture is per country; techniques are global.** You buy *Capture the statistics office* once, then apply it in Argentina, then in Türkiye. Concealment is an allocation across 177 machines, not a switch. Without this the institutions branch is a checkbox and the IMF counterplay is decorative.
+- **Capture is per country; techniques are global.** You buy *Capture the statistics office* once, then apply it in Argentina, then in Türkiye. Concealment is an allocation across 176 machines, not a switch. Without this the institutions branch is a checkbox and the IMF counterplay is decorative.
 - **Spread is automatic; money is the accelerant.** Once seeded, a country infects its neighbours on its own. This is the only version where "watch it turn orange" works, and it means the player's job is escalation and timing, not propagation.
-- **Starting country is chosen freely; origin story is chosen separately.** Any of the 177 countries is a legal start, difficulty is derived and displayed as stars. No hand-balanced openers.
+- **Starting country is chosen freely; origin story is chosen separately.** Any of the 176 countries is a legal start, difficulty is derived and displayed as stars. No hand-balanced openers.
 - **All input is discrete commands.** Buttons, not sliders — better for thumbs, trivial to replay, and it keeps the determinism contract honest.
 - **Global credibility is one number**, not per-country. Simpler to read, and it makes the world feel like a single nervous organism. Per-country exposure still exists as `capture` and `unrest`.
 - **Concealment is bi-directional**: it hides *your* inflation from the world, and it also hides the truth from you until you've bought the capture. That discomfort is deliberate.
-- **177 countries, not 190 and not 24 regions.** The set is defined by the geometry that actually ships, so "every country is clickable" is true by construction rather than by promise.
-- **Win/lose have different accounting.** Win is literal and total: all 177 countries bankrupt. Lose is political: 6 of 12 Tier 1 stable when credibility dies. The Tier 1 set therefore decides the Pact and defines the anchors, not the victory.
+- **176 countries, not 190 and not 24 regions.** The set is defined by the geometry that actually ships, so "every country is clickable" is true by construction rather than by promise.
+- **Win/lose have different accounting.** Win is literal and total: all 176 countries bankrupt. Lose is political: 6 of 12 Tier 1 stable when credibility dies. The Tier 1 set therefore decides the Pact and defines the anchors, not the victory.
 - **The Last Anchor cascade** exists so the last ten minutes of a winning run are a countdown rather than a hunt for a country behind capital controls. Same requirement, better ending.
 - **The globe rotates to the tapped country.** This solves fat fingers without shrinking ambition.
 - **Canvas 2D with `d3-geo` for projection, not SVG and not WebGL.** `d3-geo` handles horizon clipping correctly, which hand-rolled orthographic maths gets wrong at the limb; the canvas plus an ID buffer makes hit testing exact at every zoom.
