@@ -1,0 +1,23 @@
+export type Heat = 0 | 1 | 2 | 3;
+
+const FILLS: Record<Heat, string> = {
+	0: '#26323d',
+	1: '#4a4a3d',
+	2: '#8a6237',
+	3: '#c9663a'
+};
+
+const EDGES: Record<Heat, string> = {
+	0: '#0d1117',
+	1: '#1b2430',
+	2: '#3a2a22',
+	3: '#f6c9a8'
+};
+
+export function heatColor(heat: Heat): string {
+	return FILLS[heat];
+}
+
+export function heatEdge(heat: Heat): string {
+	return EDGES[heat];
+}
