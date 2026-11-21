@@ -29,6 +29,7 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	unrest: 0.1,
 	collapseInDays: null,
 	gdpWeight: 0.001,
+	daysInPhase: 0,
 	...over
 });
 
