@@ -26,12 +26,12 @@ describe('page', () => {
 
 		testApi().select('Argentina');
 		await tick();
-		expect(screen.getByTestId('country-stub')).toBeInTheDocument();
-		expect(screen.getByTestId('country-name')).toHaveTextContent('Argentina');
+		expect(screen.getByTestId('dossier')).toBeInTheDocument();
+		expect(screen.getByTestId('dossier-name')).toHaveTextContent('Argentina');
 
 		testApi().select(null);
 		await tick();
-		expect(screen.queryByTestId('country-stub')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('dossier')).not.toBeInTheDocument();
 	});
 
 	it('selects a small country from a single tap at 1x zoom', async () => {
@@ -43,7 +43,7 @@ describe('page', () => {
 
 		tapAt(canvas, point);
 		await tick();
-		expect(screen.getByTestId('country-name')).toHaveTextContent('Luxembourg');
+		expect(screen.getByTestId('dossier-name')).toHaveTextContent('Luxembourg');
 	});
 
 	it('ignores a cancelled pointer instead of treating it as a tap', async () => {
@@ -57,7 +57,7 @@ describe('page', () => {
 		fireEvent.pointerDown(canvas, { clientX: point.x, clientY: point.y });
 		fireEvent.pointerCancel(canvas, { clientX: point.x, clientY: point.y });
 		await tick();
-		expect(screen.getByTestId('country-name')).toHaveTextContent('Algeria');
+		expect(screen.getByTestId('dossier-name')).toHaveTextContent('Algeria');
 	});
 
 	it('cancels an in-flight camera move when the finger lands again', async () => {
@@ -72,6 +72,6 @@ describe('page', () => {
 		await tick();
 
 		expect(cancel).toHaveBeenCalled();
-		expect(screen.getByTestId('country-name')).toHaveTextContent('Algeria');
+		expect(screen.getByTestId('dossier-name')).toHaveTextContent('Algeria');
 	});
 });

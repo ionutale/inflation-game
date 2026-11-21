@@ -25,7 +25,14 @@ interface FeatureLike {
  * Interior rings are kept: South Africa's hole is Lesotho, and dropping it
  * would paint over a country that must stay selectable.
  */
-export async function loadGeometry(): Promise<CountryGeometry[]> {
+let cached: Promise<CountryGeometry[]> | null = null;
+
+/** Parsed once per page load: the globe and the simulation both need it. */
+export function loadGeometry(): Promise<CountryGeometry[]> {
+	return (cached ??= parseGeometry());
+}
+
+async function parseGeometry(): Promise<CountryGeometry[]> {
 	const topology = (await import('world-atlas/countries-110m.json')).default as unknown as TopologyLike;
 	// `feature` accepts a Topology and one of its objects; the JSON import is
 	// untyped at this boundary, so the cast is the narrowest place to pay for it.

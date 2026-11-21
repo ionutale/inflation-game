@@ -1,4 +1,11 @@
-import { geoCentroid, geoDistance, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
+import {
+	geoArea,
+	geoCentroid,
+	geoDistance,
+	geoOrthographic,
+	geoPath,
+	type GeoProjection
+} from 'd3-geo';
 import type { CountryGeometry } from './geometry';
 
 export interface Rotation {
@@ -88,15 +95,35 @@ export function countryPath(view: View, geometry: CountryGeometry): Path2D {
 }
 
 /**
- * Screen position of the country's spherical centroid. `visible` says whether
- * that position is on the near side — hit snapping must ignore the far side,
- * while camera targeting may still use the position.
+ * The centroid of a country's largest polygon, in [lon, lat].
+ *
+ * Whole-feature centroids are wrong for countries with overseas territory:
+ * France's includes French Guiana, which puts its centre in the Atlantic and
+ * makes its nearest neighbours Brazil and Suriname.
+ */
+export function countryCenter(geometry: CountryGeometry): [number, number] {
+	let best = geometry.polygons[0];
+	let bestArea = -1;
+	for (const polygon of geometry.polygons) {
+		const area = geoArea({ type: 'Polygon', coordinates: polygon } as never);
+		if (area > bestArea) {
+			bestArea = area;
+			best = polygon;
+		}
+	}
+	return geoCentroid({ type: 'Polygon', coordinates: best } as never) as [number, number];
+}
+
+/**
+ * Screen position of the country's centre. `visible` says whether that position
+ * is on the near side — hit snapping must ignore the far side, while camera
+ * targeting may still use the position.
  */
 export function countryCentroid(
 	view: View,
 	geometry: CountryGeometry
 ): { x: number; y: number; visible: boolean } {
-	const centroid = geoCentroid(countryFeature(geometry) as never) as [number, number];
+	const centroid = countryCenter(geometry);
 	const projected = createProjection(view)(centroid);
 	return {
 		x: projected?.[0] ?? Number.NaN,

@@ -11,11 +11,13 @@ export interface GlobeOptions {
 export interface Globe {
 	/** Sizes the backing store. The CSS box belongs to CSS, never to this call. */
 	resize(width: number, height: number, dpr: number): void;
-	draw(view: View, selection: string | null): void;
+	draw(view: View, selection: string | null, heat: (name: string) => Heat): void;
 	destroy(): void;
 }
 
 const SELECTION_RING = 2;
+const SELECTION_FILL = '#e0793f';
+const SELECTION_EDGE = '#f6c9a8';
 const CALM_EDGE = 0.5;
 
 export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
@@ -54,7 +56,7 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 		ctx.fill();
 	}
 
-	function draw(view: View, selection: string | null): void {
+	function draw(view: View, selection: string | null, heat: (name: string) => Heat): void {
 		if (!context || width === 0) return;
 		const ctx = context;
 
@@ -83,15 +85,14 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 		}
 
 		for (const country of geometry) {
-			// No simulation yet: every country starts calm. Heat arrives in plan 2.
-			const heat: Heat = 0;
+			const level = heat(country.name);
 			const chosen = country.name === selection;
 
 			ctx.beginPath();
 			toPath(countryFeature(country) as never);
-			ctx.fillStyle = chosen ? heatColor(3) : heatColor(heat);
+			ctx.fillStyle = chosen ? SELECTION_FILL : heatColor(level);
 			ctx.fill();
-			ctx.strokeStyle = chosen ? '#f6c9a8' : heatEdge(heat);
+			ctx.strokeStyle = chosen ? SELECTION_EDGE : heatEdge(level);
 			ctx.lineWidth = chosen ? SELECTION_RING : CALM_EDGE;
 			ctx.stroke();
 		}

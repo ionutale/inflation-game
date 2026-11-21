@@ -14,6 +14,17 @@ const EDGES: Record<Heat, string> = {
 	3: '#f6c9a8',
 };
 
+/**
+ * Published inflation, not the truth: the map shows what the world believes.
+ * That distinction is the game, so it is written here rather than in a caller.
+ */
+export function heatFor(inflation: number): Heat {
+	if (!Number.isFinite(inflation) || inflation < 5) return 0;
+	if (inflation < 15) return 1;
+	if (inflation < 100) return 2;
+	return 3;
+}
+
 export function heatColor(heat: Heat): string {
 	return FILLS[heat];
 }

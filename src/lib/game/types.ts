@@ -1,0 +1,65 @@
+import type { RngState } from './rng';
+
+export type CountryId = string;
+
+export type CountryPhase = 'calm' | 'warming' | 'acute' | 'run' | 'default' | 'fallen';
+
+export interface CountryState {
+	id: CountryId;
+	phase: CountryPhase;
+	/** Annualised percent, what is actually happening to prices. */
+	trueInflation: number;
+	/** Annualised percent, what the world is told is happening. */
+	perceivedInflation: number;
+	/** 0..1 — how much of a pay rise is written into contracts and pensions. */
+	wageIndexation: number;
+	/** 0..1 — how much of the truth the state can hide. */
+	capture: number;
+	/** 0..1 — how close the currency is to a run. */
+	currencyPressure: number;
+	/** Months of imports. */
+	reserves: number;
+	debtToGdp: number;
+	fiscalRoom: number;
+	cbIndependence: number;
+	pressFreedom: number;
+	corruption: number;
+	unrest: number;
+	/** Days until default at the current rate, or null when there is no rate. */
+	collapseInDays: number | null;
+	/** Share of world output, 0..1. */
+	gdpWeight: number;
+	/** Days spent in the current phase. */
+	daysInPhase: number;
+	/** Pressure imported from neighbours in a currency run, 0..1. */
+	externalPressure: number;
+}
+
+export interface PushCommand {
+	day: number;
+	kind: 'push';
+	country: CountryId;
+	/** Billions, charged to the treasury. */
+	amount: number;
+}
+
+export type Command = PushCommand;
+
+export interface WorldEvent {
+	day: number;
+	kind: 'phase' | 'default' | 'fall';
+	country: CountryId;
+	note: string;
+}
+
+export interface WorldState {
+	seed: number;
+	day: number;
+	/** Treasury, in billions. */
+	money: number;
+	/** 0..100. The world's belief that prices are under control. */
+	credibility: number;
+	countries: Record<CountryId, CountryState>;
+	events: WorldEvent[];
+	rng: RngState;
+}

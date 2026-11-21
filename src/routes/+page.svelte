@@ -15,12 +15,17 @@
 	import { loadGeometry, type CountryGeometry } from '../lib/render/geometry';
 	import { createGlobe, type Globe } from '../lib/render/globe';
 	import { pickCountry } from '../lib/render/hit-test';
+	import { heatFor } from '../lib/render/heat';
 	import { clampView, countryCentroid, type View } from '../lib/render/projection';
 	import { installTestHook } from '../lib/test-hook';
-	import CountryStub from '../lib/ui/CountryStub.svelte';
+	import { GameStore } from '../lib/stores/game.svelte';
+	import Hud from '../lib/ui/Hud.svelte';
+	import Dossier from '../lib/ui/Dossier.svelte';
 
 	const TAP_SLOP_PX = 8;
 	const FLY_ZOOM = 2.6;
+
+	const game = new GameStore();
 
 	let canvas: HTMLCanvasElement;
 	let globe: Globe | null = null;
@@ -35,13 +40,16 @@
 
 	let downPoint: { x: number; y: number } | null = null;
 	let flightId = 0;
+	let pumpId = 0;
 	let drawId = 0;
 	let momentumId = 0;
 	let momentum: Velocity = { lambda: 0, phi: 0 };
 	let lastMove: { x: number; y: number; t: number } | null = null;
 
 	function draw(): void {
-		globe?.draw(view, selected);
+		globe?.draw(view, selected, (name) =>
+			heatFor(game.world.countries[name]?.perceivedInflation ?? 0)
+		);
 	}
 
 	/** One paint per frame, however many pointer moves arrive. */
@@ -228,13 +236,21 @@
 
 		installTestHook({
 			ready: () => geometry.length > 0,
+			day: () => game.world.day,
 			select: (name) => {
 				selected = name;
 				draw();
 			},
 			selected: () => selected,
 			zoomTo: (zoom) => {
+				cancelFlight();
 				view = clampView({ ...view, zoom });
+				draw();
+			},
+			push: (name, amount) => game.push(name, amount),
+			setSpeed: (speed) => game.setSpeed(speed),
+			advanceSeconds: (seconds) => {
+				game.advanceBy(seconds * 1000);
 				draw();
 			},
 			centerOn: (name) => {
@@ -249,6 +265,21 @@
 				return country ? countryCentroid(view, country) : { x: 0, y: 0, visible: false };
 			}
 		});
+
+		void game.start();
+
+		// The simulation's heartbeat: one call per frame, and the store decides
+		// how many days that is worth at the current speed.
+		let lastFrame = performance.now();
+		const pump = (now: number) => {
+			const elapsed = Math.min(250, now - lastFrame);
+			lastFrame = now;
+			const before = game.world.day;
+			game.advanceBy(elapsed);
+			if (game.world.day !== before) draw();
+			pumpId = requestAnimationFrame(pump);
+		};
+		pumpId = requestAnimationFrame(pump);
 
 		void loadGeometry()
 			.then((loaded: CountryGeometry[]) => {
@@ -270,10 +301,14 @@
 			cancelFlight();
 			cancelMomentum();
 			if (drawId) cancelAnimationFrame(drawId);
+			if (pumpId) cancelAnimationFrame(pumpId);
+			game.stop();
 			globe?.destroy();
 		};
 	});
 </script>
+
+<Hud world={game.world} speed={game.speed} onset={(speed) => game.setSpeed(speed)} />
 
 <main aria-label="World">
 	<canvas
@@ -287,11 +322,12 @@
 	></canvas>
 </main>
 
-{#if selectedRow}
-	<CountryStub
-		name={selectedRow.name}
-		region={selectedRow.region}
-		tier={selectedRow.tier}
+{#if selectedRow && game.world.countries[selectedRow.name]}
+	<Dossier
+		row={selectedRow}
+		state={game.world.countries[selectedRow.name]}
+		onpush={(amount) => selected && game.push(selected, amount)}
+		money={game.availableMoney}
 		onclose={() => {
 			selected = null;
 			draw();
