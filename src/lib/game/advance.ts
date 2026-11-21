@@ -1,6 +1,7 @@
 import { CREDIBILITY_DECAY, CREDIBILITY_REGEN } from './balance';
 import { tickCountry } from './economy';
 import { applyPhases, collapseEstimate } from './phases';
+import { spreadOnce } from './spread';
 import type { Command, CountryId, WorldState } from './types';
 import type { TradeLinks } from './trade';
 
@@ -23,7 +24,12 @@ function isAlive(state: WorldState, country: CountryId): boolean {
  * later step reads what the earlier ones produced, and the order is part of the
  * determinism contract.
  */
-export function advance(state: WorldState, days: number, commands: Command[] = []): WorldState {
+export function advance(
+	state: WorldState,
+	days: number,
+	commands: Command[] = [],
+	links: TradeLinks = {}
+): WorldState {
 	const current: WorldState = structuredClone(state);
 	const ordered = sortCommands(commands);
 
@@ -39,12 +45,29 @@ export function advance(state: WorldState, days: number, commands: Command[] = [
 			pushes.set(command.country, (pushes.get(command.country) ?? 0) + command.amount);
 		}
 
+		const ids = Object.keys(current.countries).sort();
+		const ticked: WorldState['countries'] = {};
+		const defaulted: CountryId[] = [];
+
+		for (const id of ids) {
+			const before = current.countries[id];
+			const after = applyPhases(
+				tickCountry(before, before.gdpWeight, current, pushes.get(id) ?? 0),
+				before.daysInPhase
+			);
+			if (before.phase !== 'default' && after.phase === 'default') defaulted.push(id);
+			ticked[id] = after;
+		}
+
+		// Contagion is read from the day's freshly ticked numbers, and the debt
+		// shock only from countries that defaulted on this tick.
+		const spread = spreadOnce({ ...current, countries: ticked }, links, defaulted);
 		const next: WorldState['countries'] = {};
-		for (const id of Object.keys(current.countries).sort()) {
-			const country = current.countries[id];
-			const ticked = tickCountry(country, country.gdpWeight, current, pushes.get(id) ?? 0);
-			const phased = applyPhases(ticked, country.daysInPhase);
-			next[id] = { ...phased, collapseInDays: collapseEstimate(phased) };
+		for (const id of ids) {
+			next[id] = {
+				...spread.countries[id],
+				collapseInDays: collapseEstimate(spread.countries[id])
+			};
 		}
 		current.countries = next;
 
