@@ -1,0 +1,68 @@
+import { COUNTRIES, type CountryRow } from './content/countries';
+import { statsFor, type CountryStats } from './content/stats';
+import type { CountryId, CountryPhase, CountryState, WorldState } from './types';
+import type { TradeLinks } from './trade';
+
+const STARTING_MONEY = 5;
+const STARTING_CREDIBILITY = 100;
+
+function pressureFor(stats: CountryStats): number {
+	const fromInflation = stats.startingInflation * 0.004;
+	const fromDebt = (Math.max(0, stats.debtToGdp - 60) / 100) * 0.05;
+	return Math.min(0.85, fromInflation + fromDebt);
+}
+
+export function createWorld(options: {
+	seed: number;
+	countries: CountryRow[];
+	links: TradeLinks;
+	stats: (name: string) => CountryStats;
+}): WorldState {
+	const { seed, countries, stats } = options;
+
+	const states: Record<CountryId, CountryState> = {};
+	for (const row of countries) {
+		const s = stats(row.name);
+		states[row.name] = {
+			id: row.name,
+			phase: 'calm' as CountryPhase,
+			trueInflation: s.startingInflation,
+			perceivedInflation: s.startingInflation,
+			wageIndexation: Math.min(0.9, 0.15 + s.startingInflation / 400),
+			capture: 0,
+			currencyPressure: pressureFor(s),
+			reserves: s.reserves,
+			debtToGdp: s.debtToGdp,
+			fiscalRoom: s.fiscalRoom,
+			cbIndependence: s.cbIndependence,
+			pressFreedom: s.pressFreedom,
+			corruption: s.corruption,
+			unrest: Math.min(0.9, s.startingInflation / 300),
+			collapseInDays: null
+		};
+	}
+
+	return {
+		seed,
+		day: 0,
+		money: STARTING_MONEY,
+		credibility: STARTING_CREDIBILITY,
+		countries: states,
+		events: [],
+		rng: { s: seed }
+	};
+}
+
+/** The world the game actually plays: 176 rows, proximity links, derived stats. */
+export function worldFromContent(options: { seed: number; links: TradeLinks }): WorldState {
+	const { seed } = options;
+	return createWorld({
+		seed,
+		countries: COUNTRIES,
+		links: options.links,
+		stats: (name) => {
+			const row = COUNTRIES.find((c) => c.name === name);
+			return statsFor(name, row?.tier ?? 3, seed);
+		}
+	});
+}

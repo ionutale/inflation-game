@@ -1,15 +1,11 @@
-import { geoCentroid } from 'd3-geo';
 import type { CountryGeometry } from './geometry';
-import { clampView, type Rotation, type View } from './projection';
+import { clampView, countryCenter, type Rotation, type View } from './projection';
 
 export const FLIGHT_MS = 450;
 
 /** The rotation that puts the country's centroid at the centre of the globe. */
 export function targetRotationFor(geometry: CountryGeometry): Rotation {
-	const [lon, lat] = geoCentroid({
-		type: 'MultiPolygon',
-		coordinates: geometry.polygons
-	} as never) as [number, number];
+	const [lon, lat] = countryCenter(geometry);
 	return { lambda: -lon, phi: -lat };
 }
 
