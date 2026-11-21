@@ -14,7 +14,7 @@ function pressureFor(stats: CountryStats): number {
 
 export function createWorld(options: {
 	seed: number;
-	countries: CountryRow[];
+	countries: readonly CountryRow[];
 	links: TradeLinks;
 	stats: (name: string) => CountryStats;
 }): WorldState {
