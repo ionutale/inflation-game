@@ -1,0 +1,53 @@
+/**
+ * Every tunable in the simulation, in one place, with its unit.
+ * Changing a number here is how the game is balanced; never change a test
+ * threshold to match a number.
+ */
+
+/** Percent per day added to inflation at full wage indexation. */
+export const INDEXATION_FEEDBACK = 0.02;
+
+/** Percentage points per day per 1% of GDP pushed. */
+export const PUSH_TO_INFLATION = 2.4;
+
+/** Percent per day of stabilisation per percent of perceived inflation. */
+export const STABILISE = 0.0015;
+
+/** Credibility points lost per day per 10% of perceived inflation. */
+export const CREDIBILITY_DECAY = 0.02;
+
+/** Credibility points regained per day while perceived inflation is under 5%. */
+export const CREDIBILITY_REGEN = 0.01;
+
+/** Months of reserves lost per day at full currency pressure. */
+export const RESERVE_DRAIN = 0.004;
+
+/** Pressure added per percent of true inflation. */
+export const PRESSURE_FROM_INFLATION = 0.004;
+
+/** Pressure added per 100 points of debt above 60% of GDP. */
+export const PRESSURE_FROM_DEBT = 0.05;
+
+/** Unrest added per day per 100% of true inflation. */
+export const UNREST_RATE = 0.01;
+
+/** Imported inflation per neighbour weight unit. */
+export const TRADE_SPREAD = 0.002;
+
+/** Pressure imported from a neighbour already in a currency run. */
+export const DEVALUATION_SPREAD = 0.01;
+
+/** Indexation imported from a neighbour's wage-setting, per day. */
+export const DEMONSTRATION_SPREAD = 0.0005;
+
+/** Pressure added to every neighbour on the day a country defaults. */
+export const DEBT_SHOCK = 0.05;
+
+/** Days in default before a country is fallen. */
+export const FALLEN_AFTER_DAYS = 120;
+
+/** Days in the background the simulation will catch up on, at most. */
+export const MAX_CATCHUP_TICKS = 8;
+
+/** Treasury income per day per unit of (inflation × gdp share) in warming countries. */
+export const INCOME_RATE = 0.02;
