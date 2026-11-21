@@ -54,6 +54,33 @@ test('the canvas re-fits when the viewport rotates to landscape', async ({ page 
 		.toBe(390);
 });
 
+test('push money and watch the country heat up', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+
+	await page.evaluate(() => window.__print!.select('Argentina'));
+	await expect(page.getByTestId('dossier-true')).toBeVisible();
+	const before = await page.getByTestId('dossier-true').textContent();
+
+	await page.evaluate(() => window.__print!.push('Argentina', 5));
+	await page.evaluate(() => window.__print!.advanceSeconds(3));
+
+	await expect.poll(async () => page.getByTestId('dossier-true').textContent()).not.toBe(before);
+	await expect(page.getByTestId('hud-day')).not.toHaveText('0');
+});
+
+test('the world runs at 4x without console errors', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(String(error)));
+
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+	await page.evaluate(() => window.__print!.setSpeed(4));
+	await page.waitForTimeout(1500);
+
+	expect(errors).toEqual([]);
+});
+
 test('no console errors and no accessibility violations', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (message) => {

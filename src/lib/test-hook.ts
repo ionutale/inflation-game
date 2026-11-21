@@ -5,6 +5,10 @@ export interface PrintTestApi {
 	selected: () => string | null;
 	zoomTo: (zoom: number) => void;
 	centerOn: (name: string) => void;
+	push: (name: string, amount: number) => void;
+	setSpeed: (speed: 0 | 1 | 2 | 4) => void;
+	/** Runs the simulation for a fixed number of real seconds, regardless of rAF. */
+	advanceSeconds: (seconds: number) => void;
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
 }
 

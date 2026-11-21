@@ -246,6 +246,12 @@
 				view = clampView({ ...view, zoom });
 				draw();
 			},
+			push: (name, amount) => game.push(name, amount),
+			setSpeed: (speed) => game.setSpeed(speed),
+			advanceSeconds: (seconds) => {
+				game.advanceBy(seconds * 1000);
+				draw();
+			},
 			centerOn: (name) => {
 				const country = geometry.find((g) => g.name === name);
 				if (!country) return;
