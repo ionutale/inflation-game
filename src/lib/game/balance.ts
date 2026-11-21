@@ -22,11 +22,14 @@ export const CREDIBILITY_REGEN = 0.01;
 /** Months of reserves lost per day at full currency pressure. */
 export const RESERVE_DRAIN = 0.004;
 
-/** Pressure added per percent of true inflation. */
-export const PRESSURE_FROM_INFLATION = 0.004;
+/** Pressure converges toward its target at this rate per day (~100-day response). */
+export const PRESSURE_RATE = 0.01;
 
-/** Pressure added per 100 points of debt above 60% of GDP. */
-export const PRESSURE_FROM_DEBT = 0.05;
+/** Target pressure from true inflation: 100% inflation sits halfway to a run. */
+export const PRESSURE_TARGET_INFLATION = 0.005;
+
+/** Target pressure from debt: 100 points above 60% of GDP adds 0.25. */
+export const PRESSURE_TARGET_DEBT = 0.0025;
 
 /** Unrest added per day per 100% of true inflation. */
 export const UNREST_RATE = 0.01;

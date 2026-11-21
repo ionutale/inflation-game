@@ -1,12 +1,12 @@
 import {
 	INDEXATION_FEEDBACK,
-	PRESSURE_FROM_DEBT,
-	PRESSURE_FROM_INFLATION,
+	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
 	RESERVE_DRAIN,
 	STABILISE,
 	UNREST_RATE
 } from './balance';
+import { pressureTarget } from './pressure';
 import type { CountryState, WorldState } from './types';
 
 /** Keeps `Infinity` and `NaN` out of the world. */
@@ -39,11 +39,10 @@ export function tickCountry(
 	const concealment = c.capture * (1 - c.pressFreedom);
 	const perceivedInflation = Math.max(0, trueInflation * (1 - concealment));
 
+	const withInflation = { ...c, trueInflation };
+	const target = pressureTarget(withInflation);
 	const pressure = clamp(
-		c.currencyPressure +
-			PRESSURE_FROM_INFLATION * trueInflation +
-			PRESSURE_FROM_DEBT * (Math.max(0, c.debtToGdp - 60) / 100) -
-			c.cbIndependence * 0.0005,
+		c.currencyPressure + (target - c.currencyPressure) * PRESSURE_RATE,
 		0,
 		1
 	);

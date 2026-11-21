@@ -29,6 +29,8 @@ export interface CountryState {
 	collapseInDays: number | null;
 	/** Share of world output, 0..1. */
 	gdpWeight: number;
+	/** Days spent in the current phase. */
+	daysInPhase: number;
 }
 
 export interface PushCommand {

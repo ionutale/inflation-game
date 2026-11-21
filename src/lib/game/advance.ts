@@ -1,5 +1,6 @@
 import { CREDIBILITY_DECAY, CREDIBILITY_REGEN } from './balance';
 import { tickCountry } from './economy';
+import { applyPhases, collapseEstimate } from './phases';
 import type { Command, CountryId, WorldState } from './types';
 import type { TradeLinks } from './trade';
 
@@ -41,7 +42,9 @@ export function advance(state: WorldState, days: number, commands: Command[] = [
 		const next: WorldState['countries'] = {};
 		for (const id of Object.keys(current.countries).sort()) {
 			const country = current.countries[id];
-			next[id] = tickCountry(country, country.gdpWeight, current, pushes.get(id) ?? 0);
+			const ticked = tickCountry(country, country.gdpWeight, current, pushes.get(id) ?? 0);
+			const phased = applyPhases(ticked, country.daysInPhase);
+			next[id] = { ...phased, collapseInDays: collapseEstimate(phased) };
 		}
 		current.countries = next;
 
