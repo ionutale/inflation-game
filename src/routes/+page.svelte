@@ -5,8 +5,12 @@
 	import {
 		beginGesture,
 		endGesture,
+		flingVelocity,
+		MOMENTUM_STOP,
 		moveGesture,
-		type GestureState
+		stepMomentum,
+		type GestureState,
+		type Velocity
 	} from '../lib/render/gestures';
 	import { loadGeometry, type CountryGeometry } from '../lib/render/geometry';
 	import { createGlobe, type Globe } from '../lib/render/globe';
@@ -32,6 +36,9 @@
 	let downPoint: { x: number; y: number } | null = null;
 	let flightId = 0;
 	let drawId = 0;
+	let momentumId = 0;
+	let momentum: Velocity = { lambda: 0, phi: 0 };
+	let lastMove: { x: number; y: number; t: number } | null = null;
 
 	function draw(): void {
 		globe?.draw(view, selected);
@@ -51,8 +58,58 @@
 		flightId = 0;
 	}
 
+	function cancelMomentum(): void {
+		if (momentumId) cancelAnimationFrame(momentumId);
+		momentumId = 0;
+		momentum = { lambda: 0, phi: 0 };
+	}
+
+	/**
+	 * After the finger lifts, the globe keeps turning at the speed it was left
+	 * at and slows down, the way a real sphere does. Disabled for reduced motion.
+	 */
+	function startMomentum(): void {
+		cancelMomentum();
+		if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+		if (Math.hypot(momentum.lambda, momentum.phi) < MOMENTUM_STOP) return;
+
+		let velocity = momentum;
+		let last = performance.now();
+		const step = (now: number) => {
+			const dt = Math.min(48, now - last);
+			last = now;
+			const result = stepMomentum(view, velocity, dt);
+			view = result.view;
+			velocity = result.velocity;
+			draw();
+			momentumId = result.done ? 0 : requestAnimationFrame(step);
+		};
+		momentumId = requestAnimationFrame(step);
+	}
+
+	/** A fling is recent motion averaged, not one jittery sample. */
+	function trackMove(p: { x: number; y: number }, now: number): void {
+		if (!lastMove) {
+			lastMove = { ...p, t: now };
+			return;
+		}
+		const dt = now - lastMove.t;
+		if (dt < 4) {
+			lastMove.x = p.x;
+			lastMove.y = p.y;
+			return;
+		}
+		const sample = flingVelocity(view, p.x - lastMove.x, p.y - lastMove.y, dt);
+		momentum = {
+			lambda: momentum.lambda * 0.5 + sample.lambda * 0.5,
+			phi: momentum.phi * 0.5 + sample.phi * 0.5
+		};
+		lastMove = { ...p, t: now };
+	}
+
 	function fit(): void {
 		if (!canvas) return;
+		cancelMomentum();
 		const rect = canvas.getBoundingClientRect();
 		if (rect.width === 0 || rect.height === 0) return;
 		const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -68,6 +125,7 @@
 		if (!country) return;
 
 		cancelFlight();
+		cancelMomentum();
 		const from = { ...view, rotation: { ...view.rotation } };
 		const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 		if (reduced) {
@@ -106,7 +164,9 @@
 	function onPointerDown(event: PointerEvent): void {
 		canvas.setPointerCapture?.(event.pointerId);
 		cancelFlight();
+		cancelMomentum();
 		const p = { id: event.pointerId, ...point(event) };
+		lastMove = { x: p.x, y: p.y, t: performance.now() };
 		gesture = beginGesture({ pointers: gesture.pointers, view }, p);
 		downPoint = gesture.pointers.length === 1 ? p : null;
 	}
@@ -114,7 +174,9 @@
 	function onPointerMove(event: PointerEvent): void {
 		if (!gesture.pointers.some((p) => p.id === event.pointerId)) return;
 		const before = gesture.pointers.length;
-		gesture = moveGesture(gesture, { id: event.pointerId, ...point(event) });
+		const p = point(event);
+		if (before === 1) trackMove(p, performance.now());
+		gesture = moveGesture(gesture, { id: event.pointerId, ...p });
 		// A pinch in progress is never a tap.
 		if (before > 1) downPoint = null;
 		view = gesture.view;
@@ -128,7 +190,11 @@
 		gesture = endGesture(gesture, p);
 		downPoint = null;
 
-		if (wasSingle && moved <= TAP_SLOP_PX) handleTap(p);
+		if (wasSingle && moved <= TAP_SLOP_PX) {
+			handleTap(p);
+			return;
+		}
+		if (wasSingle) startMomentum();
 	}
 
 	/** A cancelled pointer is an interruption, never a tap. */
@@ -202,6 +268,7 @@
 			window.removeEventListener('resize', fit);
 			window.removeEventListener('orientationchange', fit);
 			cancelFlight();
+			cancelMomentum();
 			if (drawId) cancelAnimationFrame(drawId);
 			globe?.destroy();
 		};
