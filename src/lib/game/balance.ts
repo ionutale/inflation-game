@@ -52,5 +52,5 @@ export const FALLEN_AFTER_DAYS = 120;
 /** Days in the background the simulation will catch up on, at most. */
 export const MAX_CATCHUP_TICKS = 8;
 
-/** Treasury income per day per unit of (inflation × gdp share) in warming countries. */
-export const INCOME_RATE = 0.02;
+/** Billions per day, per unit of (inflation/100 × gdp share) across non-calm countries. */
+export const INCOME_RATE = 20;

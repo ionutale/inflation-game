@@ -1,0 +1,34 @@
+import { INCOME_RATE } from './balance';
+import type { Command, CountryId, WorldState } from './types';
+
+/**
+ * The treasury grows from countries that are already inflating — you earn by
+ * making the problem worse. `INCOME_RATE` converts (inflation × output share)
+ * into billions per day.
+ */
+export function incomePerDay(state: WorldState): number {
+	let total = 0;
+	for (const country of Object.values(state.countries)) {
+		if (country.phase === 'calm') continue;
+		total += (country.trueInflation / 100) * country.gdpWeight;
+	}
+	return total * INCOME_RATE;
+}
+
+/** The single rule for whether a push is legal. */
+export function canPush(state: WorldState, country: CountryId, amount: number): boolean {
+	const target = state.countries[country];
+	if (!target) return false;
+	if (target.phase === 'default' || target.phase === 'fallen') return false;
+	if (!Number.isFinite(amount) || amount <= 0) return false;
+	return amount <= state.money;
+}
+
+/**
+ * Charges the treasury and nothing else; the inflation shows up in the next
+ * tick, so a refused command can never be half-applied.
+ */
+export function applyCommand(state: WorldState, command: Command): WorldState {
+	if (!canPush(state, command.country, command.amount)) return state;
+	return { ...state, money: state.money - command.amount };
+}

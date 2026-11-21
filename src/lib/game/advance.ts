@@ -1,5 +1,6 @@
 import { CREDIBILITY_DECAY, CREDIBILITY_REGEN } from './balance';
 import { tickCountry } from './economy';
+import { canPush, incomePerDay } from './money';
 import { applyPhases, collapseEstimate } from './phases';
 import { spreadOnce } from './spread';
 import type { Command, CountryId, WorldState } from './types';
@@ -10,11 +11,6 @@ function sortCommands(commands: Command[]): Command[] {
 	return [...commands].sort(
 		(a, b) => a.day - b.day || a.country.localeCompare(b.country) || a.amount - b.amount
 	);
-}
-
-function isAlive(state: WorldState, country: CountryId): boolean {
-	const c = state.countries[country];
-	return Boolean(c) && c.phase !== 'default' && c.phase !== 'fallen';
 }
 
 /**
@@ -39,8 +35,7 @@ export function advance(
 
 		for (const command of today) {
 			if (command.kind !== 'push') continue;
-			if (!isAlive(current, command.country)) continue;
-			if (command.amount <= 0 || command.amount > current.money) continue;
+			if (!canPush(current, command.country, command.amount)) continue;
 			current.money -= command.amount;
 			pushes.set(command.country, (pushes.get(command.country) ?? 0) + command.amount);
 		}
@@ -70,6 +65,8 @@ export function advance(
 			};
 		}
 		current.countries = next;
+
+		current.money += incomePerDay(current);
 
 		// Credibility follows the published numbers, which is what the world sees.
 		let weighted = 0;
