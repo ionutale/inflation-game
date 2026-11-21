@@ -41,7 +41,9 @@ export function spreadOnce(
 			const other = state.countries[edge.to];
 			if (!other || other.id === id) continue;
 
-			totals.inflation += edge.weight * other.trueInflation * TRADE_SPREAD;
+			// Imported inflation saturates: a neighbour at 40,000% does not put 40,000%
+			// on your shelves, it puts its import bill on them.
+			totals.inflation += edge.weight * Math.min(other.trueInflation, 100) * TRADE_SPREAD;
 			if (other.currencyPressure > 0.5) {
 				// A run only pulls in a neighbour that is already fragile: capital
 				// flees to safety, and a well-run currency is the safe place.

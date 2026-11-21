@@ -236,6 +236,7 @@
 
 		installTestHook({
 			ready: () => geometry.length > 0,
+			day: () => game.world.day,
 			select: (name) => {
 				selected = name;
 				draw();
@@ -264,6 +265,21 @@
 				return country ? countryCentroid(view, country) : { x: 0, y: 0, visible: false };
 			}
 		});
+
+		void game.start();
+
+		// The simulation's heartbeat: one call per frame, and the store decides
+		// how many days that is worth at the current speed.
+		let lastFrame = performance.now();
+		const pump = (now: number) => {
+			const elapsed = Math.min(250, now - lastFrame);
+			lastFrame = now;
+			const before = game.world.day;
+			game.advanceBy(elapsed);
+			if (game.world.day !== before) draw();
+			pumpId = requestAnimationFrame(pump);
+		};
+		pumpId = requestAnimationFrame(pump);
 
 		void loadGeometry()
 			.then((loaded: CountryGeometry[]) => {
@@ -311,6 +327,7 @@
 		row={selectedRow}
 		state={game.world.countries[selectedRow.name]}
 		onpush={(amount) => selected && game.push(selected, amount)}
+		money={game.availableMoney}
 		onclose={() => {
 			selected = null;
 			draw();

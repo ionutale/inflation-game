@@ -1,6 +1,7 @@
 export interface PrintTestApi {
 	/** True once geometry is loaded and the globe can answer projection questions. */
 	ready: () => boolean;
+	day: () => number;
 	select: (name: string | null) => void;
 	selected: () => string | null;
 	zoomTo: (zoom: number) => void;

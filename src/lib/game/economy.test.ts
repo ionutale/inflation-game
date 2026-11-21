@@ -43,7 +43,7 @@ describe('tickCountry', () => {
 	});
 
 	it('spirals when indexation is high', () => {
-		let c = base({ trueInflation: 30, wageIndexation: 0.9 });
+		let c = base({ trueInflation: 30, wageIndexation: 0.9, cbIndependence: 0.2 });
 		for (let i = 0; i < 200; i++) c = tickCountry(c, 0.001, world);
 		expect(c.trueInflation).toBeGreaterThan(60);
 	});

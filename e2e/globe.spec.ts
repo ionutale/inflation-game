@@ -59,25 +59,28 @@ test('push money and watch the country heat up', async ({ page }) => {
 	await page.waitForFunction(() => Boolean(window.__print?.ready()));
 
 	await page.evaluate(() => window.__print!.select('Argentina'));
-	await expect(page.getByTestId('dossier-true')).toBeVisible();
-	const before = await page.getByTestId('dossier-true').textContent();
+	await expect(page.getByTestId('dossier-perceived')).toBeVisible();
+	const before = await page.getByTestId('dossier-perceived').textContent();
 
 	await page.evaluate(() => window.__print!.push('Argentina', 5));
 	await page.evaluate(() => window.__print!.advanceSeconds(3));
 
-	await expect.poll(async () => page.getByTestId('dossier-true').textContent()).not.toBe(before);
+	await expect
+		.poll(async () => page.getByTestId('dossier-perceived').textContent())
+		.not.toBe(before);
 	await expect(page.getByTestId('hud-day')).not.toHaveText('0');
 });
 
-test('the world runs at 4x without console errors', async ({ page }) => {
+test('the world advances on its own at 4x', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(String(error)));
 
 	await page.goto('/?test=1');
 	await page.waitForFunction(() => Boolean(window.__print?.ready()));
 	await page.evaluate(() => window.__print!.setSpeed(4));
-	await page.waitForTimeout(1500);
 
+	// The real rAF loop, not the test hook: the day counter must move by itself.
+	await expect.poll(() => page.evaluate(() => window.__print!.day()), { timeout: 5000 }).toBeGreaterThan(3);
 	expect(errors).toEqual([]);
 });
 

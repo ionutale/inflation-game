@@ -23,8 +23,8 @@ function sortCommands(commands: Command[]): Command[] {
 export function advance(
 	state: WorldState,
 	days: number,
-	commands: Command[] = [],
-	links: TradeLinks = {}
+	commands: Command[],
+	links: TradeLinks
 ): WorldState {
 	const current: WorldState = structuredClone(state);
 	const ordered = sortCommands(commands);

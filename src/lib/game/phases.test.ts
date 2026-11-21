@@ -58,9 +58,15 @@ describe('phases', () => {
 		expect(applyPhases(defaulted, 121).phase).toBe('fallen');
 	});
 
-	it('estimates collapse only when there is a rate to extrapolate', () => {
-		expect(collapseEstimate(base({ currencyPressure: 0.2, trueInflation: 120 }))).toBeGreaterThan(0);
-		expect(collapseEstimate(base({ currencyPressure: 1 }))).toBeNull();
-		expect(collapseEstimate(base({ trueInflation: 0, debtToGdp: 10, cbIndependence: 1 }))).toBeNull();
+	it('counts down to a default only while reserves are actually draining', () => {
+		// Below a run the reserves hold: no drain, so no countdown.
+		expect(collapseEstimate(base({ currencyPressure: 0.3 }))).toBeNull();
+		expect(collapseEstimate(base({ currencyPressure: 1, reserves: 6 }))).toBe(120);
+		expect(collapseEstimate(base({ phase: 'default' }))).toBeNull();
+	});
+
+	it('counts down from pressure when that comes first', () => {
+		const soon = base({ currencyPressure: 0.9, trueInflation: 400, reserves: 60 });
+		expect(collapseEstimate(soon)).toBeLessThan(30);
 	});
 });

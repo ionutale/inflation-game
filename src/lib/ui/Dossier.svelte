@@ -8,11 +8,15 @@
 		state: CountryState;
 		onpush: (amount: number) => void;
 		onclose: () => void;
+		/** Spendable treasury, so an unaffordable push is visibly disabled. */
+		money: number;
 	}
 
-	let { row, state, onpush, onclose }: Props = $props();
+	let { row, state, onpush, onclose, money }: Props = $props();
 
 	const dead = $derived(state.phase === 'default' || state.phase === 'fallen');
+	// The true number is only yours to see once you have captured the statistics.
+	const audited = $derived(state.capture > 0);
 	const pushes = [1, 5] as const;
 
 	function bar(value: number): string {
@@ -40,7 +44,9 @@
 		</div>
 		<div class="kv">
 			<span>actual</span>
-			<b class="mono ember" data-testid="dossier-true">{percent(state.trueInflation)}</b>
+			<b class="mono ember" data-testid="dossier-true"
+				>{audited ? percent(state.trueInflation) : 'not measured'}</b
+			>
 		</div>
 		<div class="kv">
 			<span>reserves</span>
@@ -77,7 +83,7 @@
 				type="button"
 				class="push"
 				data-testid={`push-${amount}`}
-				disabled={dead}
+				disabled={dead || amount > money}
 				onclick={() => onpush(amount)}
 			>
 				Push ${amount}B

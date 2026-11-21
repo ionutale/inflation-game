@@ -2,6 +2,7 @@ import {
 	INDEXATION_DECAY,
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
+	PRICE_DRIFT,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
 	RESERVE_DRAIN,
@@ -33,11 +34,14 @@ export function tickCountry(
 
 	const spiral = c.wageIndexation * c.trueInflation * INDEXATION_FEEDBACK;
 	const printed = pushed > 0 ? (pushed * PUSH_TO_INFLATION) / (share * 100) : 0;
-	// A central bank can fight inflation above a 2% target and below 40%; beyond
-	// that the spiral is self-funding and tightening only buys unrest.
-	const fightable = Math.max(0, Math.min(c.perceivedInflation, 40) - 2);
-	const stabiliser = c.cbIndependence * fightable * STABILISE;
-	const trueInflation = Math.max(0, c.trueInflation + spiral + printed - stabiliser);
+	// Both forces are proportional to the inflation rate, so the country's fate is
+	// decided by which coefficient is larger: a credible central bank (high
+	// `cbIndependence`) always outruns indexation, and a captured one never does.
+	const stabiliser = c.cbIndependence * c.perceivedInflation * STABILISE;
+	const trueInflation = Math.max(
+		0,
+		c.trueInflation + spiral + printed - stabiliser + PRICE_DRIFT
+	);
 
 	// Captured statistics offices and pliant press hide the truth; a free press
 	// and an independent statistics agency do not.
@@ -52,7 +56,11 @@ export function tickCountry(
 		1
 	);
 
-	const reserves = Math.max(0, c.reserves - RESERVE_DRAIN * pressure);
+	// Reserves only run down in a currency run. Double-digit inflation on its own
+	// can persist for years without a default — that is why the map can burn and
+	// still be solvent.
+	const drain = Math.max(0, pressure - 0.6) / 0.4;
+	const reserves = Math.max(0, c.reserves - RESERVE_DRAIN * drain);
 	const unrest = clamp(c.unrest + UNREST_RATE * (trueInflation / 100) * 0.05, 0, 1);
 
 	// Indexation is earned: years of double-digit inflation write it into

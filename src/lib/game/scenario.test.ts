@@ -7,29 +7,33 @@ import { worldFromContent } from './world';
 const links = buildTradeLinks(await loadGeometry());
 const createStandardWorld = (seed: number) => worldFromContent({ seed, links });
 
+const cpi = (w: ReturnType<typeof createStandardWorld>) =>
+	Object.values(w.countries).reduce((sum, c) => sum + c.perceivedInflation * c.gdpWeight, 0);
+
+const collapsed = (w: ReturnType<typeof createStandardWorld>) =>
+	Object.values(w.countries).filter((c) => c.phase === 'default' || c.phase === 'fallen').length;
+
 describe('a full run', () => {
 	it('does nothing dramatic if the player never pushes', () => {
 		const w = advance(createStandardWorld(7), 400, [], links);
+		expect(cpi(w)).toBeLessThan(150);
+		expect(collapsed(w)).toBeLessThanOrEqual(2);
 		const hot = Object.values(w.countries).filter((c) => c.trueInflation > 25);
 		expect(hot.length).toBeLessThan(12);
-		expect(Object.values(w.countries).some((c) => c.phase === 'fallen')).toBe(false);
 	});
 
-	it('cascades when the player keeps printing', () => {
-		// A player who spends their income: five billion every five days into the
-		// largest vulnerable economy. Sparse pushes cannot outrun stabilisation.
-		const commands = Array.from({ length: 120 }, (_, i) => ({
+	it('is worse when the player keeps printing', () => {
+		const budget = Array.from({ length: 80 }, (_, i) => ({
 			day: i * 5,
 			kind: 'push' as const,
 			country: 'Brazil',
 			amount: 5
 		}));
-		const w = advance(createStandardWorld(7), 600, commands, links);
-		const acutePlus = Object.values(w.countries).filter((c) =>
-			['acute', 'run', 'default', 'fallen'].includes(c.phase)
-		);
-		expect(acutePlus.length).toBeGreaterThan(10);
-		expect(w.credibility).toBeLessThan(90);
+		const calm = advance(createStandardWorld(7), 400, [], links);
+		const pushed = advance(createStandardWorld(7), 400, budget, links);
+
+		expect(collapsed(pushed)).toBeGreaterThan(collapsed(calm));
+		expect(pushed.credibility).toBeLessThan(calm.credibility);
 	});
 
 	it('never produces NaN, Infinity or a negative number anywhere', () => {

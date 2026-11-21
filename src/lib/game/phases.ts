@@ -1,5 +1,5 @@
-import { FALLEN_AFTER_DAYS, PRESSURE_RATE } from './balance';
-import { pressureTarget } from './pressure';
+import { FALLEN_AFTER_DAYS, PRESSURE_RATE, RESERVE_DRAIN } from './balance';
+import { pressureTargetRaw } from './pressure';
 import type { CountryPhase, CountryState } from './types';
 
 const ORDER: CountryPhase[] = ['calm', 'warming', 'acute', 'run', 'default', 'fallen'];
@@ -30,14 +30,27 @@ export function applyPhases(c: CountryState, daysInPhase: number): CountryState 
 }
 
 /**
- * Days until currency pressure reaches 1 at today's rate, or null when the
- * pressure is not rising. This is the dossier's dread number.
+ * Days until the country defaults — the dossier's dread number.
+ *
+ * A country defaults when its reserves run out, so that is what is measured,
+ * with the time for pressure to reach a run as the other candidate. Returns
+ * null when neither can happen: a currency that is not draining and pressure
+ * that is not rising has no collapse to count down to.
  */
 export function collapseEstimate(c: CountryState): number | null {
-	if (c.currencyPressure >= 1) return null;
+	if (c.phase === 'default' || c.phase === 'fallen') return null;
 
-	const rate = (pressureTarget(c) - c.currencyPressure) * PRESSURE_RATE;
+	const drain = RESERVE_DRAIN * (Math.max(0, c.currencyPressure - 0.6) / 0.4);
+	const fromReserves = drain > 0 ? c.reserves / drain : Number.POSITIVE_INFINITY;
 
-	if (!Number.isFinite(rate) || rate <= 0) return null;
-	return Math.ceil((1 - c.currencyPressure) / rate);
+	const target = pressureTargetRaw(c);
+	let fromPressure = Number.POSITIVE_INFINITY;
+	if (target > c.currencyPressure && target > 1 && c.currencyPressure < 1) {
+		fromPressure =
+			Math.log((target - 1) / (target - c.currencyPressure)) / Math.log(1 - PRESSURE_RATE);
+	}
+
+	const days = Math.min(fromReserves, fromPressure);
+	if (!Number.isFinite(days)) return null;
+	return Math.max(1, Math.ceil(days));
 }

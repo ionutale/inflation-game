@@ -11,11 +11,15 @@ export function clamp01(value: number): number {
  * toward this rather than accumulating, so a 100%-inflation country sits halfway
  * to a run for months instead of defaulting within the week.
  */
-export function pressureTarget(c: CountryState): number {
+export function pressureTargetRaw(c: CountryState): number {
 	const own =
 		c.trueInflation * PRESSURE_TARGET_INFLATION +
 		Math.max(0, c.debtToGdp - 60) * PRESSURE_TARGET_DEBT;
 	// Neighbours in a run are a standing reason to flee your currency, not a
 	// one-day shock: imported pressure raises the target, so it can compound.
-	return clamp01(own + c.externalPressure);
+	return own + c.externalPressure;
+}
+
+export function pressureTarget(c: CountryState): number {
+	return clamp01(pressureTargetRaw(c));
 }

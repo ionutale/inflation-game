@@ -57,13 +57,20 @@ export class GameStore {
 	}
 
 	/**
+	 * What the player can actually spend right now, with pushes already queued
+	 * in this pause subtracted.
+	 */
+	get availableMoney(): number {
+		return this.world.money - this.queue.reduce((sum, c) => sum + c.amount, 0);
+	}
+
+	/**
 	 * Queues a push for the next tick. The treasury is charged by `advance` when
 	 * the command is processed, so affordability here has to account for pushes
 	 * already queued in this same pause.
 	 */
 	push(country: CountryId, amount: number): void {
-		const queued = this.queue.reduce((sum, c) => sum + c.amount, 0);
-		const probe: WorldState = { ...this.world, money: this.world.money - queued };
+		const probe: WorldState = { ...this.world, money: this.availableMoney };
 		if (!canPush(probe, country, amount)) return;
 		this.queue.push({ day: this.world.day, kind: 'push', country, amount });
 	}

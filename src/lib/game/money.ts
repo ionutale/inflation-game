@@ -12,8 +12,9 @@ import type { Command, CountryId, WorldState } from './types';
 export function incomePerDay(state: WorldState): number {
 	let total = 0;
 	for (const country of Object.values(state.countries)) {
-		if (country.phase === 'calm') continue;
-		total += (country.trueInflation / 100) * country.gdpWeight;
+		if (country.phase === 'calm' || country.phase === 'fallen') continue;
+		// Capped: a hyperinflating country is a printing press, not a mint.
+		total += (Math.min(country.trueInflation, 100) / 100) * country.gdpWeight;
 	}
 	return BASE_TRICKLE + total * INCOME_RATE;
 }
