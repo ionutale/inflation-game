@@ -19,7 +19,7 @@
 	import { installTestHook } from '../lib/test-hook';
 	import { GameStore } from '../lib/stores/game.svelte';
 	import Hud from '../lib/ui/Hud.svelte';
-	import CountryStub from '../lib/ui/CountryStub.svelte';
+	import Dossier from '../lib/ui/Dossier.svelte';
 
 	const TAP_SLOP_PX = 8;
 	const FLY_ZOOM = 2.6;
@@ -239,6 +239,7 @@
 			},
 			selected: () => selected,
 			zoomTo: (zoom) => {
+				cancelFlight();
 				view = clampView({ ...view, zoom });
 				draw();
 			},
@@ -296,11 +297,11 @@
 	></canvas>
 </main>
 
-{#if selectedRow}
-	<CountryStub
-		name={selectedRow.name}
-		region={selectedRow.region}
-		tier={selectedRow.tier}
+{#if selectedRow && game.world.countries[selectedRow.name]}
+	<Dossier
+		row={selectedRow}
+		state={game.world.countries[selectedRow.name]}
+		onpush={(amount) => selected && game.push(selected, amount)}
 		onclose={() => {
 			selected = null;
 			draw();

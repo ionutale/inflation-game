@@ -6,9 +6,13 @@ test('tap a country, then tap the ocean', async ({ page }) => {
 	await page.waitForFunction(() => Boolean(window.__print?.ready()));
 	const brazil = await page.evaluate(() => window.__print!.projectCountry('Brazil'));
 	await page.touchscreen.tap(brazil.x, brazil.y);
-	await expect(page.getByTestId('country-name')).toHaveText('Brazil');
-	await page.touchscreen.tap(8, 8);
-	await expect(page.getByTestId('country-stub')).toHaveCount(0);
+	await expect(page.getByTestId('dossier-name')).toHaveText('Brazil');
+
+	// At 1× zoom the globe is a 288px circle in the middle, so this corner is
+	// outside it and therefore ocean no matter which hemisphere is facing us.
+	await page.evaluate(() => window.__print!.zoomTo(1));
+	await page.touchscreen.tap(10, 200);
+	await expect(page.getByTestId('dossier')).toHaveCount(0);
 });
 
 test('every country can be selected at its own centre, including Lesotho', async ({ page }) => {
@@ -22,7 +26,7 @@ test('every country can be selected at its own centre, including Lesotho', async
 		const point = await page.evaluate((country) => window.__print!.projectCountry(country), name);
 		expect(point.visible, `${name} should be on the near side`).toBe(true);
 		await page.touchscreen.tap(point.x, point.y);
-		await expect(page.getByTestId('country-name')).toHaveText(name);
+		await expect(page.getByTestId('dossier-name')).toHaveText(name);
 	}
 });
 
@@ -32,7 +36,7 @@ test('pinch zoom keeps countries tappable', async ({ page }) => {
 	await page.evaluate(() => window.__print!.zoomTo(3));
 	const algeria = await page.evaluate(() => window.__print!.projectCountry('Algeria'));
 	await page.touchscreen.tap(algeria.x, algeria.y);
-	await expect(page.getByTestId('country-name')).toHaveText('Algeria');
+	await expect(page.getByTestId('dossier-name')).toHaveText('Algeria');
 });
 
 test('the canvas re-fits when the viewport rotates to landscape', async ({ page }) => {
