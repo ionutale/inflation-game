@@ -35,14 +35,22 @@ describe('endgame', () => {
 		expect(after.countries['Brazil'].externalPressure).toBeGreaterThanOrEqual(1);
 	});
 
-	it('wins only when every country is bankrupt and none escaped', () => {
+	it('wins when no country has a living currency left', () => {
 		const state = world();
 		for (const country of Object.values(state.countries)) country.phase = 'fallen';
 		expect(updateEndgame(state).outcome).toBe('win');
 
-		const escaped = world();
-		for (const country of Object.values(escaped.countries)) country.phase = 'fallen';
-		escaped.lost['Argentina'] = true;
-		expect(updateEndgame(escaped).outcome).toBeNull();
+		// A dollarized country has no currency to inflate: dead money counts as
+		// bankrupt, which is what makes the win reachable at all.
+		const mixed = world();
+		for (const country of Object.values(mixed.countries)) country.phase = 'fallen';
+		mixed.lost['Argentina'] = true;
+		expect(updateEndgame(mixed).outcome).toBe('win');
+
+		// One solvent currency left and the world is not bankrupt yet.
+		const alive = world();
+		for (const country of Object.values(alive.countries)) country.phase = 'fallen';
+		alive.countries['Brazil'].phase = 'warming';
+		expect(updateEndgame(alive).outcome).toBeNull();
 	});
 });

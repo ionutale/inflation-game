@@ -14,7 +14,18 @@ import type { TradeLinks } from './trade';
 
 /** Stable order for command application: day, then kind, then country, then amount. */
 function sortCommands(commands: Command[]): Command[] {
-	const key = (c: Command) => `${c.day}:${c.kind}:${'country' in c ? c.country : ''}`;
+	// Total and content-based: two commands that differ in any field sort apart,
+	// so insertion order can never change the world.
+	const key = (c: Command) =>
+		[
+			c.day,
+			c.kind,
+			'country' in c ? c.country : '',
+			'node' in c ? c.node : '',
+			'ability' in c ? c.ability : '',
+			'level' in c ? c.level : '',
+			'amount' in c ? c.amount : 0
+		].join(':');
 	return [...commands].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }
 
@@ -86,6 +97,12 @@ export function advance(
 
 		for (const id of ids) {
 			const before = current.countries[id];
+			// A dollarized country is frozen: its currency is gone, so it neither
+			// inflates, earns, spreads nor pays out again.
+			if (current.lost[id]) {
+				ticked[id] = before;
+				continue;
+			}
 			const tickedCountry = tickCountry(
 				before,
 				before.gdpWeight,
@@ -115,8 +132,12 @@ export function advance(
 
 		const spread = spreadOnce({ ...current, countries: ticked }, links, defaulted, mods);
 		current.countries = spread.countries;
+		for (const id of ids) {
+			const country = current.countries[id];
+			country.collapseInDays = collapseEstimate(country);
+		}
 
-		const responded = respondOnce(current, links);
+		const responded = respondOnce(current, defaulted);
 		Object.assign(current, responded.state);
 		current.events.push(...responded.events);
 

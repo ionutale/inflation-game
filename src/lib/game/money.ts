@@ -13,6 +13,7 @@ export function incomePerDay(state: WorldState): number {
 	let total = 0;
 	for (const country of Object.values(state.countries)) {
 		if (country.phase === 'calm' || country.phase === 'fallen') continue;
+		if (state.lost[country.id]) continue;
 		// Capped: a hyperinflating country is a printing press, not a mint.
 		total += (Math.min(country.trueInflation, 100) / 100) * country.gdpWeight;
 	}

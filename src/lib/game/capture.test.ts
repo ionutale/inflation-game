@@ -10,9 +10,9 @@ describe('capture', () => {
 	it('raises capture and charges the treasury once', () => {
 		const after = advance(world(), 1, [{ day: 0, kind: 'capture', country: 'Argentina', level: 'statistics' }], links);
 		expect(after.countries['Argentina'].capture).toBeCloseTo(CAPTURE_COST.statistics.capture, 6);
-		// Charged once; income may add a little back on the same tick.
-		expect(after.money).toBeLessThanOrEqual(20 - CAPTURE_COST.statistics.money + 1);
-		expect(after.money).toBeGreaterThan(20 - CAPTURE_COST.statistics.money - 1);
+		// Exactly one charge, measured against the same day with no capture.
+		const control = advance(world(), 1, [], links);
+		expect(after.money).toBeCloseTo(control.money - CAPTURE_COST.statistics.money, 3);
 	});
 
 	it('clamps capture at one and refuses a second office', () => {

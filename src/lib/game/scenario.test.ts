@@ -14,6 +14,11 @@ const cpi = (w: ReturnType<typeof createStandardWorld>) =>
 const collapsed = (w: ReturnType<typeof createStandardWorld>) =>
 	Object.values(w.countries).filter((c) => c.phase === 'default' || c.phase === 'fallen').length;
 
+const inCrisis = (w: ReturnType<typeof createStandardWorld>) =>
+	Object.values(w.countries).filter((c) =>
+		['acute', 'run', 'default', 'fallen'].includes(c.phase)
+	).length;
+
 describe('a full run', () => {
 	it('does nothing dramatic if the player never pushes', () => {
 		const w = advance(createStandardWorld(7), 400, [], links);
@@ -33,8 +38,23 @@ describe('a full run', () => {
 		const calm = advance(createStandardWorld(7), 400, [], links);
 		const pushed = advance(createStandardWorld(7), 400, budget, links);
 
-		expect(collapsed(pushed)).toBeGreaterThan(collapsed(calm));
+		expect(inCrisis(pushed)).toBeGreaterThan(inCrisis(calm));
 		expect(pushed.credibility).toBeLessThan(calm.credibility);
+		expect(pushed.insight).toBeGreaterThan(calm.insight);
+	});
+
+	it('can be won from a fresh world, by printing at the reserve issuers', () => {
+		// The plan's headline constraint: a real command list, from the real world,
+		// reaching the win. Six issuers is what the Last Anchor needs.
+		const commands = Array.from({ length: 360 }, (_, i) => ({
+			day: i * 3,
+			kind: 'push' as const,
+			country: RESERVE_ISSUERS[i % RESERVE_ISSUERS.length],
+			amount: 5
+		}));
+		const w = advance(createStandardWorld(7), 1100, commands, links);
+		expect(w.outcome).toBe('win');
+		expect(w.day).toBeLessThan(1100);
 	});
 
 	it('cascades to a win once the last reserve issuer falls', () => {

@@ -1,6 +1,7 @@
 import { COUNTRIES, type CountryRow } from './content/countries';
 import { statsFor, type CountryStats } from './content/stats';
 import type { CountryId, CountryPhase, CountryState, WorldState } from './types';
+import { phaseFor } from './phases';
 import type { TradeLinks } from './trade';
 
 const STARTING_MONEY = 5;
@@ -46,6 +47,8 @@ export function createWorld(options: {
 			externalPressure: 0
 		};
 	}
+
+	for (const state of Object.values(states)) state.phase = phaseFor(state);
 
 	return {
 		seed,

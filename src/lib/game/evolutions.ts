@@ -42,5 +42,5 @@ export function canEvolve(state: WorldState, id: string): boolean {
 	if (!definition) return false;
 	if (owned(state, id)) return false;
 	if (definition.requires && !owned(state, definition.requires)) return false;
-	return state.insight >= definition.cost;
+	return state.insight >= definition.cost && state.credibility >= definition.credibilityCost;
 }

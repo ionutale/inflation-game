@@ -41,7 +41,7 @@ export function spreadOnce(
 
 		for (const edge of links[id] ?? []) {
 			const other = state.countries[edge.to];
-			if (!other || other.id === id) continue;
+			if (!other || other.id === id || state.lost[edge.to]) continue;
 			// Capital controls halve both directions of the link.
 			const open = from.controls || other.controls ? 0.5 : 1;
 
@@ -75,6 +75,10 @@ export function spreadOnce(
 	const countries: WorldState['countries'] = {};
 	for (const id of ids) {
 		const country = state.countries[id];
+		if (state.lost[id]) {
+			countries[id] = country;
+			continue;
+		}
 		const delta = incoming.get(id)!;
 		countries[id] = {
 			...country,

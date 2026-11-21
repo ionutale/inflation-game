@@ -1,5 +1,4 @@
 import { CREDIBILITY_SHOCK_BELOW, IMF_COOLDOWN } from './balance';
-import type { TradeLinks } from './trade';
 import type { CountryId, WorldEvent, WorldState } from './types';
 
 export interface ResponseResult {
@@ -11,14 +10,16 @@ export interface ResponseResult {
  * The world fighting back, once per day, in a fixed order:
  * rate shock → IMF → capital controls → dollarization.
  */
-export function respondOnce(state: WorldState, links: TradeLinks): ResponseResult {
+export function respondOnce(state: WorldState, defaultedThisTick: string[] = []): ResponseResult {
 	const next = structuredClone(state);
 	const events: WorldEvent[] = [];
 
 	// 1. Rate shocks: a frightened world tightens, which slows every spiral.
 	if (next.credibility < CREDIBILITY_SHOCK_BELOW) {
 		const severity = (CREDIBILITY_SHOCK_BELOW - next.credibility) / CREDIBILITY_SHOCK_BELOW;
-		for (const country of Object.values(next.countries)) {
+		for (const [id, country] of Object.entries(next.countries)) {
+			// A currency that no longer exists cannot be tightened.
+			if (country.phase === 'fallen' || next.lost[id]) continue;
 			country.trueInflation *= 1 - 0.02 * severity;
 			country.unrest = Math.min(1, country.unrest + 0.002 * severity);
 		}
@@ -26,7 +27,7 @@ export function respondOnce(state: WorldState, links: TradeLinks): ResponseResul
 
 	for (const id of Object.keys(next.countries).sort()) {
 		const country = next.countries[id];
-		if (next.lost[id]) continue;
+		if (next.lost[id] || defaultedThisTick.includes(id)) continue;
 
 		// 2. IMF programs: acute countries with a captured statistics office get
 		//    rescued, which restores some independence and breaks the concealment.
@@ -59,7 +60,6 @@ export function respondOnce(state: WorldState, links: TradeLinks): ResponseResul
 		}
 	}
 
-	void links;
 	return { state: next, events };
 }
 

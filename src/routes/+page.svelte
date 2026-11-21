@@ -39,6 +39,7 @@
 
 	let selected = $state<string | null>(null);
 	let showEvolution = $state(false);
+	const latestEvent = $derived(game.world.events.at(-1) ?? null);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
 
 	let downPoint: { x: number; y: number } | null = null;
@@ -333,6 +334,14 @@
 	></canvas>
 </main>
 
+{#if game.world.pactDays !== null}
+	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>
+{/if}
+
+{#if latestEvent}
+	<p class="wire" data-testid="wire">{latestEvent.country} · {latestEvent.note}</p>
+{/if}
+
 {#if !game.world.outcome}
 	<button
 		class="evolve"
@@ -369,7 +378,11 @@
 		row={selectedRow}
 		state={game.world.countries[selectedRow.name]}
 		onpush={(amount) => selected && game.push(selected, amount)}
+		oncapture={(level) => selected && game.capture(selected, level)}
+		onability={(name) => selected && game.ability(name, selected)}
 		money={game.availableMoney}
+		credibility={game.world.credibility}
+		lost={Boolean(selected && game.world.lost[selected])}
 		onclose={() => {
 			selected = null;
 			draw();
@@ -381,8 +394,8 @@
 	.evolve {
 		position: fixed;
 		right: 0.75rem;
-		bottom: calc(0.75rem + env(safe-area-inset-bottom));
-		z-index: 8;
+		top: calc(4.4rem + env(safe-area-inset-top));
+		z-index: 10;
 		min-height: 44px;
 		padding: 0 0.9rem;
 		border: 1px solid var(--ember);
@@ -392,6 +405,37 @@
 		font-family: 'IBM Plex Mono', monospace;
 		font-size: 0.7rem;
 		letter-spacing: 0.12em;
+	}
+
+	.pact {
+		position: fixed;
+		left: 50%;
+		transform: translateX(-50%);
+		top: calc(3.5rem + env(safe-area-inset-top));
+		z-index: 10;
+		padding: 0.25rem 0.6rem;
+		border: 1px solid #7a3320;
+		border-radius: 999px;
+		background: rgba(201, 102, 58, 0.18);
+		color: var(--ember-soft);
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.6rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.wire {
+		position: fixed;
+		left: 0.75rem;
+		bottom: calc(0.75rem + env(safe-area-inset-bottom));
+		z-index: 8;
+		margin: 0;
+		max-width: 60%;
+		color: var(--ink-dim);
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.6rem;
+		letter-spacing: 0.02em;
 	}
 
 	canvas {

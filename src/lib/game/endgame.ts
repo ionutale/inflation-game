@@ -47,11 +47,14 @@ export function updateEndgame(state: WorldState): WorldState {
 		next.pactDays = null;
 	}
 
-	const alive = Object.values(next.countries).some(
+	// A dollarized country has no currency left to inflate, which is a bankruptcy
+	// like any other: the win is the whole world's money failing, not the player's
+	// score. Lost countries therefore count toward the win and deny their output.
+	const solvent = Object.values(next.countries).filter(
 		(country) => country.phase !== 'default' && country.phase !== 'fallen'
 	);
-	const lost = Object.values(next.lost).some(Boolean);
-	if (!alive && !lost) next.outcome = 'win';
+	const alive = solvent.some((country) => !next.lost[country.id]);
+	if (!alive) next.outcome = 'win';
 
 	return next;
 }

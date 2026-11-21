@@ -26,6 +26,10 @@ describe('Dossier', () => {
 			state: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0.6 }),
 			onpush: () => {},
 			onclose: () => {},
+			oncapture: () => {},
+			onability: () => {},
+			credibility: 100,
+			lost: false,
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-true')).toHaveTextContent('248');
@@ -39,6 +43,10 @@ describe('Dossier', () => {
 			state: fixture({ collapseInDays: 90 }),
 			onpush: () => {},
 			onclose: () => {},
+			oncapture: () => {},
+			onability: () => {},
+			credibility: 100,
+			lost: false,
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-collapse')).toHaveTextContent('3 months');
@@ -46,7 +54,7 @@ describe('Dossier', () => {
 
 	it('reports the amount a push button was given', async () => {
 		const onpush = vi.fn();
-		render(Dossier, { row, state: fixture(), onpush, onclose: () => {}, money: 100 });
+		render(Dossier, { row, state: fixture(), onpush, onclose: () => {}, oncapture: () => {}, onability: () => {}, credibility: 100, lost: false, money: 100 });
 		await userEvent.click(screen.getByTestId('push-5'));
 		expect(onpush).toHaveBeenCalledWith(5);
 	});
@@ -57,10 +65,50 @@ describe('Dossier', () => {
 			state: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0 }),
 			onpush: () => {},
 			onclose: () => {},
+			oncapture: () => {},
+			onability: () => {},
+			credibility: 100,
+			lost: false,
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-true')).not.toHaveTextContent('248');
 		expect(screen.getByTestId('dossier-perceived')).toHaveTextContent('61');
+	});
+
+	it('offers capture and abilities, and disables the unaffordable ones', () => {
+		const oncapture = vi.fn();
+		render(Dossier, {
+			row,
+			state: fixture(),
+			onpush: () => {},
+			onclose: () => {},
+			oncapture,
+			onability: () => {},
+			credibility: 2,
+			lost: false,
+			money: 100
+		});
+		expect(screen.getByTestId('capture-statistics')).toBeEnabled();
+		expect(screen.getByTestId('ability-deniability')).toBeDisabled();
+		return userEvent.click(screen.getByTestId('capture-statistics')).then(() => {
+			expect(oncapture).toHaveBeenCalledWith('statistics');
+		});
+	});
+
+	it('shows an abandoned currency as unusable', () => {
+		render(Dossier, {
+			row,
+			state: fixture(),
+			onpush: () => {},
+			onclose: () => {},
+			oncapture: () => {},
+			onability: () => {},
+			credibility: 100,
+			lost: true,
+			money: 100
+		});
+		expect(screen.getByTestId('dossier-collapse')).toHaveTextContent('abandoned');
+		expect(screen.getByTestId('push-1')).toBeDisabled();
 	});
 
 	it('disables a push the treasury cannot afford', () => {
@@ -69,6 +117,10 @@ describe('Dossier', () => {
 			state: fixture(),
 			onpush: () => {},
 			onclose: () => {},
+			oncapture: () => {},
+			onability: () => {},
+			credibility: 100,
+			lost: false,
 			money: 2
 		});
 		expect(screen.getByTestId('push-5')).toBeDisabled();
@@ -81,6 +133,10 @@ describe('Dossier', () => {
 			state: fixture({ phase: 'fallen' }),
 			onpush: () => {},
 			onclose: () => {},
+			oncapture: () => {},
+			onability: () => {},
+			credibility: 100,
+			lost: false,
 			money: 100
 		});
 		expect(screen.getByTestId('push-1')).toBeDisabled();

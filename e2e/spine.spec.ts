@@ -10,7 +10,8 @@ test('capture makes the true number real', async ({ page }) => {
 	await page.evaluate(() => window.__print!.select('Argentina'));
 	await expect(page.getByTestId('dossier-true')).toHaveText('not measured');
 
-	await page.evaluate(() => window.__print!.capture('Argentina', 'statistics'));
+	// The button, not the hook: this is the verb the player actually has.
+	await page.getByTestId('capture-statistics').click();
 	await page.evaluate(() => window.__print!.advanceSeconds(2));
 
 	await expect(page.getByTestId('dossier-true')).not.toHaveText('not measured');
@@ -21,7 +22,9 @@ test('capture makes the true number real', async ({ page }) => {
 
 test('insight buys nodes and the node shows as owned', async ({ page }) => {
 	await ready(page);
-	await page.evaluate(() => window.__print!.capture('Argentina', 'statistics'));
+	await page.evaluate(() => window.__print!.select('Argentina'));
+	// The button, not the hook: this is the verb the player actually has.
+	await page.getByTestId('capture-statistics').click();
 	await page.evaluate(() => window.__print!.advanceSeconds(2));
 	const before = await page.evaluate(() => window.__print!.insight());
 	expect(before).toBeGreaterThan(0);
@@ -30,6 +33,14 @@ test('insight buys nodes and the node shows as owned', async ({ page }) => {
 	await page.evaluate(() => window.__print!.advanceSeconds(1));
 	await page.getByTestId('open-evolution').click();
 	await expect(page.getByTestId('node-deficit-spending-cost')).toHaveText('✓');
+});
+
+test('the evolution button is reachable while a country is open', async ({ page }) => {
+	await ready(page);
+	await page.evaluate(() => window.__print!.select('Argentina'));
+	await expect(page.getByTestId('dossier')).toBeVisible();
+	await page.getByTestId('open-evolution').click();
+	await expect(page.getByTestId('evolution')).toBeVisible();
 });
 
 test('an ending takes over the screen', async ({ page }) => {
