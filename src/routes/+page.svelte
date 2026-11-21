@@ -17,10 +17,14 @@
 	import { pickCountry } from '../lib/render/hit-test';
 	import { clampView, countryCentroid, type View } from '../lib/render/projection';
 	import { installTestHook } from '../lib/test-hook';
+	import { GameStore } from '../lib/stores/game.svelte';
+	import Hud from '../lib/ui/Hud.svelte';
 	import CountryStub from '../lib/ui/CountryStub.svelte';
 
 	const TAP_SLOP_PX = 8;
 	const FLY_ZOOM = 2.6;
+
+	const game = new GameStore();
 
 	let canvas: HTMLCanvasElement;
 	let globe: Globe | null = null;
@@ -35,6 +39,7 @@
 
 	let downPoint: { x: number; y: number } | null = null;
 	let flightId = 0;
+	let pumpId = 0;
 	let drawId = 0;
 	let momentumId = 0;
 	let momentum: Velocity = { lambda: 0, phi: 0 };
@@ -270,10 +275,14 @@
 			cancelFlight();
 			cancelMomentum();
 			if (drawId) cancelAnimationFrame(drawId);
+			if (pumpId) cancelAnimationFrame(pumpId);
+			game.stop();
 			globe?.destroy();
 		};
 	});
 </script>
+
+<Hud world={game.world} speed={game.speed} onset={(speed) => game.setSpeed(speed)} />
 
 <main aria-label="World">
 	<canvas

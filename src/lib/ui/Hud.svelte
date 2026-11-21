@@ -1,0 +1,136 @@
+<script lang="ts">
+	import { billions, percent } from '../format';
+	import type { WorldState } from '../game/types';
+
+	interface Props {
+		world: WorldState;
+		speed: 0 | 1 | 2 | 4;
+		onset: (speed: 0 | 1 | 2 | 4) => void;
+	}
+
+	let { world, speed, onset }: Props = $props();
+
+	/** What the world believes is happening, weighted by output. */
+	const cpi = $derived(
+		Object.values(world.countries).reduce(
+			(sum, c) => sum + c.perceivedInflation * c.gdpWeight,
+			0
+		)
+	);
+
+	const speeds = [0, 1, 2, 4] as const;
+</script>
+
+<header data-testid="hud" aria-label="World status">
+	<div class="stats">
+		<div class="stat">
+			<span class="label">CPI</span>
+			<span class="value mono" data-testid="hud-cpi">{percent(cpi)}</span>
+		</div>
+		<div class="stat">
+			<span class="label">Credibility</span>
+			<span class="value mono" data-testid="hud-credibility">{Math.round(world.credibility)}</span>
+		</div>
+		<div class="stat">
+			<span class="label">Printed</span>
+			<span class="value mono" data-testid="hud-money">{billions(world.money)}</span>
+		</div>
+		<div class="stat day">
+			<span class="label">Day</span>
+			<span class="value mono" data-testid="hud-day">{world.day}</span>
+		</div>
+	</div>
+
+	<div class="speeds" role="group" aria-label="Speed">
+		{#each speeds as option (option)}
+			<button
+				type="button"
+				data-testid={`speed-${option}`}
+				aria-pressed={speed === option}
+				aria-label={option === 0 ? 'Pause' : `${option} times speed`}
+				onclick={() => onset(option)}
+			>
+				{option === 0 ? '❚❚' : `${option}×`}
+			</button>
+		{/each}
+	</div>
+</header>
+
+<style>
+	header {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 10;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem;
+		background: rgba(13, 17, 23, 0.92);
+		border-bottom: 1px solid #232a33;
+		font-family: 'Inter', system-ui, sans-serif;
+	}
+
+	.stats {
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+		min-width: 0;
+		flex: 1;
+	}
+
+	.stat {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.1;
+	}
+
+	.label {
+		font-size: 0.55rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink-dim);
+	}
+
+	.value {
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.day {
+		margin-left: auto;
+		text-align: right;
+	}
+
+	.speeds {
+		display: flex;
+		gap: 2px;
+		flex-shrink: 0;
+	}
+
+	button {
+		min-width: 44px;
+		min-height: 44px;
+		border: 1px solid #2d3742;
+		background: transparent;
+		color: var(--ink-dim);
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.75rem;
+	}
+
+	button:first-child {
+		border-radius: 6px 0 0 6px;
+	}
+
+	button:last-child {
+		border-radius: 0 6px 6px 0;
+	}
+
+	button[aria-pressed='true'] {
+		background: var(--ember);
+		border-color: var(--ember);
+		color: #120d0a;
+	}
+</style>
