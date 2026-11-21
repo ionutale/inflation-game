@@ -76,20 +76,20 @@ function derived(name: string, tier: 1 | 2 | 3, seed: number): Explicit {
 
 	if (tier === 1) {
 		return {
-			startingInflation: 2 + u * 2, debtToGdp: 60 + v * 80, reserves: 8 + w * 6,
+			startingInflation: 1.5 + u * 1.5, debtToGdp: 60 + v * 80, reserves: 8 + w * 6,
 			fiscalRoom: 0.5 + u * 0.4, cbIndependence: 0.6 + v * 0.3, pressFreedom: 0.6 + w * 0.3,
 			corruption: 0.1 + u * 0.3
 		};
 	}
 	if (tier === 2) {
 		return {
-			startingInflation: 4 + u * 8, debtToGdp: 50 + v * 100, reserves: 5 + w * 5,
+			startingInflation: 2 + u * 3, debtToGdp: 50 + v * 100, reserves: 5 + w * 5,
 			fiscalRoom: 0.25 + u * 0.45, cbIndependence: 0.35 + v * 0.4, pressFreedom: 0.35 + w * 0.5,
 			corruption: 0.3 + u * 0.4
 		};
 	}
 	return {
-		startingInflation: 6 + u * 20, debtToGdp: 40 + v * 80, reserves: 3 + w * 5,
+		startingInflation: 2.5 + u * 5, debtToGdp: 40 + v * 80, reserves: 3 + w * 5,
 		fiscalRoom: 0.15 + u * 0.35, cbIndependence: 0.2 + v * 0.4, pressFreedom: 0.2 + w * 0.5,
 		corruption: 0.4 + u * 0.4
 	};

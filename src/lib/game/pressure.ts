@@ -12,8 +12,10 @@ export function clamp01(value: number): number {
  * to a run for months instead of defaulting within the week.
  */
 export function pressureTarget(c: CountryState): number {
-	return clamp01(
+	const own =
 		c.trueInflation * PRESSURE_TARGET_INFLATION +
-			Math.max(0, c.debtToGdp - 60) * PRESSURE_TARGET_DEBT
-	);
+		Math.max(0, c.debtToGdp - 60) * PRESSURE_TARGET_DEBT;
+	// Neighbours in a run are a standing reason to flee your currency, not a
+	// one-day shock: imported pressure raises the target, so it can compound.
+	return clamp01(own + c.externalPressure);
 }

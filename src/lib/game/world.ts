@@ -28,7 +28,7 @@ export function createWorld(options: {
 			phase: 'calm' as CountryPhase,
 			trueInflation: s.startingInflation,
 			perceivedInflation: s.startingInflation,
-			wageIndexation: Math.min(0.9, 0.15 + s.startingInflation / 400),
+			wageIndexation: Math.min(0.6, 0.12 + Math.min(s.startingInflation, 20) / 500),
 			capture: 0,
 			currencyPressure: pressureFor(s),
 			reserves: s.reserves,
@@ -40,7 +40,8 @@ export function createWorld(options: {
 			unrest: Math.min(0.9, s.startingInflation / 300),
 			collapseInDays: null,
 			gdpWeight: s.gdpWeight,
-			daysInPhase: 0
+			daysInPhase: 0,
+			externalPressure: 0
 		};
 	}
 

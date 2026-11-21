@@ -43,7 +43,11 @@ export function spreadOnce(
 
 			totals.inflation += edge.weight * other.trueInflation * TRADE_SPREAD;
 			if (other.currencyPressure > 0.5) {
-				totals.pressure += edge.weight * (other.currencyPressure - 0.5) * DEVALUATION_SPREAD;
+				// A run only pulls in a neighbour that is already fragile: capital
+				// flees to safety, and a well-run currency is the safe place.
+				const vulnerability = clamp01((from.currencyPressure - 0.25) / 0.35);
+				totals.pressure +=
+					edge.weight * (other.currencyPressure - 0.5) * DEVALUATION_SPREAD * vulnerability;
 			}
 			if (other.wageIndexation > from.wageIndexation) {
 				totals.indexation += edge.weight * DEMONSTRATION_SPREAD;
@@ -70,6 +74,8 @@ export function spreadOnce(
 			...country,
 			trueInflation: Math.max(0, country.trueInflation + delta.inflation),
 			currencyPressure: clamp01(country.currencyPressure + delta.pressure),
+			// Replaced, not accumulated: it is recomputed from neighbours daily.
+			externalPressure: Math.min(1, delta.pressure),
 			wageIndexation: Math.min(0.95, country.wageIndexation + delta.indexation)
 		};
 	}

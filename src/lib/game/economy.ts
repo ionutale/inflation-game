@@ -1,5 +1,7 @@
 import {
+	INDEXATION_DECAY,
 	INDEXATION_FEEDBACK,
+	INDEXATION_GROWTH,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
 	RESERVE_DRAIN,
@@ -31,7 +33,10 @@ export function tickCountry(
 
 	const spiral = c.wageIndexation * c.trueInflation * INDEXATION_FEEDBACK;
 	const printed = pushed > 0 ? (pushed * PUSH_TO_INFLATION) / (share * 100) : 0;
-	const stabiliser = c.cbIndependence * c.perceivedInflation * STABILISE;
+	// A central bank can fight inflation above a 2% target and below 40%; beyond
+	// that the spiral is self-funding and tightening only buys unrest.
+	const fightable = Math.max(0, Math.min(c.perceivedInflation, 40) - 2);
+	const stabiliser = c.cbIndependence * fightable * STABILISE;
 	const trueInflation = Math.max(0, c.trueInflation + spiral + printed - stabiliser);
 
 	// Captured statistics offices and pliant press hide the truth; a free press
@@ -50,6 +55,16 @@ export function tickCountry(
 	const reserves = Math.max(0, c.reserves - RESERVE_DRAIN * pressure);
 	const unrest = clamp(c.unrest + UNREST_RATE * (trueInflation / 100) * 0.05, 0, 1);
 
+	// Indexation is earned: years of double-digit inflation write it into
+	// contracts, and it only unwinds slowly once prices are under control.
+	const wageIndexation = clamp(
+		c.wageIndexation +
+			(trueInflation > 20 ? INDEXATION_GROWTH * (trueInflation / 100) : 0) -
+			(trueInflation < 6 ? INDEXATION_DECAY : 0),
+		0,
+		0.95
+	);
+
 	return {
 		...c,
 		trueInflation,
@@ -57,6 +72,7 @@ export function tickCountry(
 		currencyPressure: pressure,
 		reserves,
 		unrest,
+		wageIndexation,
 		// Credibility is the world's, and it is settled in `advance` once per day.
 		collapseInDays: c.collapseInDays,
 		gdpWeight: c.gdpWeight

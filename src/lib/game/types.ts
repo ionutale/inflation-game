@@ -31,6 +31,8 @@ export interface CountryState {
 	gdpWeight: number;
 	/** Days spent in the current phase. */
 	daysInPhase: number;
+	/** Pressure imported from neighbours in a currency run, 0..1. */
+	externalPressure: number;
 }
 
 export interface PushCommand {

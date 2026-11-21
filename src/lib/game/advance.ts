@@ -68,13 +68,19 @@ export function advance(
 
 		current.money += incomePerDay(current);
 
-		// Credibility follows the published numbers, which is what the world sees.
+		// Credibility follows the published numbers, and it is the worst headline
+		// the world can see that does most of the damage — not the average.
 		let weighted = 0;
+		let worst = 0;
 		for (const country of Object.values(current.countries)) {
 			weighted += country.perceivedInflation * country.gdpWeight;
+			worst = Math.max(worst, country.perceivedInflation);
 		}
-		if (weighted > 5) current.credibility -= CREDIBILITY_DECAY * (weighted / 10);
-		else current.credibility = Math.min(100, current.credibility + CREDIBILITY_REGEN);
+		if (worst > 5) {
+			current.credibility -= CREDIBILITY_DECAY * (Math.log10(1 + worst) + weighted / 10);
+		} else {
+			current.credibility = Math.min(100, current.credibility + CREDIBILITY_REGEN);
+		}
 		current.credibility = Math.max(0, Math.min(100, current.credibility));
 
 		current.day += 1;

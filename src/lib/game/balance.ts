@@ -5,13 +5,15 @@
  */
 
 /** Percent per day added to inflation at full wage indexation. */
-export const INDEXATION_FEEDBACK = 0.02;
+export const INDEXATION_FEEDBACK = 0.025;
 
 /** Percentage points per day when a country's own output is pushed as money. */
-export const PUSH_TO_INFLATION = 0.4;
+export const PUSH_TO_INFLATION = 8;
 
-/** Percent per day of stabilisation per percent of perceived inflation. */
-export const STABILISE = 0.0015;
+/** Percent per day of stabilisation per percent of perceived inflation.
+ *  Only the first 40 points are stabilisable: past that, indexed wages outrun
+ *  any rate rise, which is what makes hyperinflation possible at all. */
+export const STABILISE = 0.02;
 
 /** Credibility points lost per day per 10% of perceived inflation. */
 export const CREDIBILITY_DECAY = 0.02;
@@ -29,19 +31,25 @@ export const PRESSURE_RATE = 0.01;
 export const PRESSURE_TARGET_INFLATION = 0.005;
 
 /** Target pressure from debt: 100 points above 60% of GDP adds 0.25. */
-export const PRESSURE_TARGET_DEBT = 0.0025;
+export const PRESSURE_TARGET_DEBT = 0.001;
 
 /** Unrest added per day per 100% of true inflation. */
 export const UNREST_RATE = 0.01;
 
+/** Indexation gained per day while inflation stays above 20%. */
+export const INDEXATION_GROWTH = 0.0004;
+
+/** Indexation lost per day while inflation is under control. */
+export const INDEXATION_DECAY = 0.0002;
+
 /** Imported inflation per neighbour weight unit. */
-export const TRADE_SPREAD = 0.002;
+export const TRADE_SPREAD = 0.00012;
 
 /** Pressure imported from a neighbour already in a currency run. */
-export const DEVALUATION_SPREAD = 0.01;
+export const DEVALUATION_SPREAD = 0.3;
 
 /** Indexation imported from a neighbour's wage-setting, per day. */
-export const DEMONSTRATION_SPREAD = 0.0005;
+export const DEMONSTRATION_SPREAD = 0.00008;
 
 /** Pressure added to every neighbour on the day a country defaults. */
 export const DEBT_SHOCK = 0.05;
@@ -53,4 +61,4 @@ export const FALLEN_AFTER_DAYS = 120;
 export const MAX_CATCHUP_TICKS = 8;
 
 /** Billions per day, per unit of (inflation/100 × gdp share) across non-calm countries. */
-export const INCOME_RATE = 20;
+export const INCOME_RATE = 8;

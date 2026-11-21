@@ -7,8 +7,8 @@ const ORDER: CountryPhase[] = ['calm', 'warming', 'acute', 'run', 'default', 'fa
 export function phaseFor(c: CountryState): CountryPhase {
 	if (c.currencyPressure >= 1 || c.reserves <= 0) return 'default';
 	if (c.currencyPressure >= 0.8) return 'run';
-	if (c.currencyPressure >= 0.5 || c.trueInflation >= 15) return 'acute';
-	if (c.currencyPressure >= 0.25 || c.trueInflation >= 5) return 'warming';
+	if (c.currencyPressure >= 0.6 || c.trueInflation >= 20) return 'acute';
+	if (c.currencyPressure >= 0.3 || c.trueInflation >= 6) return 'warming';
 	return 'calm';
 }
 

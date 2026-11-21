@@ -1,4 +1,7 @@
 import { INCOME_RATE } from './balance';
+
+/** A floor, so the player can always act after a pause. */
+const BASE_TRICKLE = 0.5;
 import type { Command, CountryId, WorldState } from './types';
 
 /**
@@ -12,7 +15,7 @@ export function incomePerDay(state: WorldState): number {
 		if (country.phase === 'calm') continue;
 		total += (country.trueInflation / 100) * country.gdpWeight;
 	}
-	return total * INCOME_RATE;
+	return BASE_TRICKLE + total * INCOME_RATE;
 }
 
 /** The single rule for whether a push is legal. */

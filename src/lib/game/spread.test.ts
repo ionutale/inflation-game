@@ -23,18 +23,31 @@ function twoCountryWorld(over: { a?: Partial<CountryState>; b?: Partial<CountryS
 const links: TradeLinks = { A: [{ to: 'B', weight: 1 }], B: [{ to: 'A', weight: 1 }] };
 
 describe('spread', () => {
-	it('heats a calm neighbour of a hot country', () => {
+	it('heats a calm neighbour with imported inflation, but does not panic a sound currency', () => {
 		const state = twoCountryWorld({
 			a: { trueInflation: 300, currencyPressure: 0.9 },
 			b: { trueInflation: 2, currencyPressure: 0.05 }
 		});
 		const after = spreadOnce(state, links, []);
 		expect(after.countries['B'].trueInflation).toBeGreaterThan(2);
-		expect(after.countries['B'].currencyPressure).toBeGreaterThan(
-			state.countries['B'].currencyPressure
+		// Capital flees *to* a sound currency, so a calm country gains no pressure.
+		expect(after.countries['B'].currencyPressure).toBeCloseTo(
+			state.countries['B'].currencyPressure,
+			6
 		);
 		// The spread is an influence, not a copy: the calm country stays calmer.
 		expect(after.countries['B'].trueInflation).toBeLessThan(after.countries['A'].trueInflation);
+	});
+
+	it('drags a fragile neighbour toward the run', () => {
+		const state = twoCountryWorld({
+			a: { trueInflation: 300, currencyPressure: 0.9 },
+			b: { trueInflation: 20, currencyPressure: 0.45 }
+		});
+		const after = spreadOnce(state, links, []);
+		expect(after.countries['B'].currencyPressure).toBeGreaterThan(
+			state.countries['B'].currencyPressure
+		);
 	});
 
 	it('fires the debt shock on the tick a country defaults, once', () => {
