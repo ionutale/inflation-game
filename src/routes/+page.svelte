@@ -15,6 +15,7 @@
 	import { loadGeometry, type CountryGeometry } from '../lib/render/geometry';
 	import { createGlobe, type Globe } from '../lib/render/globe';
 	import { pickCountry } from '../lib/render/hit-test';
+	import { heatFor } from '../lib/render/heat';
 	import { clampView, countryCentroid, type View } from '../lib/render/projection';
 	import { installTestHook } from '../lib/test-hook';
 	import { GameStore } from '../lib/stores/game.svelte';
@@ -46,7 +47,9 @@
 	let lastMove: { x: number; y: number; t: number } | null = null;
 
 	function draw(): void {
-		globe?.draw(view, selected);
+		globe?.draw(view, selected, (name) =>
+			heatFor(game.world.countries[name]?.perceivedInflation ?? 0)
+		);
 	}
 
 	/** One paint per frame, however many pointer moves arrive. */
