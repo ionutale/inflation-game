@@ -38,7 +38,8 @@ export function createWorld(options: {
 			pressFreedom: s.pressFreedom,
 			corruption: s.corruption,
 			unrest: Math.min(0.9, s.startingInflation / 300),
-			collapseInDays: null
+			collapseInDays: null,
+			gdpWeight: s.gdpWeight
 		};
 	}
 

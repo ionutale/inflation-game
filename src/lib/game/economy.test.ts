@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { COUNTRIES } from './content/countries';
+import { statsFor } from './content/stats';
+import { tickCountry } from './economy';
+import type { CountryState } from './types';
+import { createWorld } from './world';
+
+const world = createWorld({
+	seed: 1,
+	countries: COUNTRIES,
+	links: {} as never,
+	stats: (name) => statsFor(name, 1, 1)
+});
+
+const base = (over: Partial<CountryState> = {}): CountryState => ({
+	id: 'Testland',
+	phase: 'calm',
+	trueInflation: 3,
+	perceivedInflation: 3,
+	wageIndexation: 0.2,
+	capture: 0,
+	currencyPressure: 0.1,
+	reserves: 6,
+	debtToGdp: 90,
+	fiscalRoom: 0.4,
+	cbIndependence: 0.7,
+	pressFreedom: 0.7,
+	corruption: 0.3,
+	unrest: 0.1,
+	collapseInDays: null,
+	gdpWeight: 0.001,
+	...over
+});
+
+describe('tickCountry', () => {
+	it('leaves a calm, well-run country roughly where it was', () => {
+		let c = base();
+		for (let i = 0; i < 100; i++) c = tickCountry(c, 0.001, world);
+		expect(c.trueInflation).toBeGreaterThan(1);
+		expect(c.trueInflation).toBeLessThan(6);
+	});
+
+	it('spirals when indexation is high', () => {
+		let c = base({ trueInflation: 30, wageIndexation: 0.9 });
+		for (let i = 0; i < 200; i++) c = tickCountry(c, 0.001, world);
+		expect(c.trueInflation).toBeGreaterThan(60);
+	});
+
+	it('never produces NaN or Infinity with zero reserves and zero gdp', () => {
+		const c = tickCountry(base({ reserves: 0, currencyPressure: 1, debtToGdp: 300 }), 0, world);
+		for (const v of Object.values(c)) if (typeof v === 'number') expect(Number.isFinite(v)).toBe(true);
+	});
+
+	it('separates perceived from true inflation once captured', () => {
+		const c = tickCountry(base({ trueInflation: 40, capture: 1, pressFreedom: 0 }), 0.001, world);
+		expect(c.perceivedInflation).toBeLessThan(c.trueInflation);
+	});
+
+	it('raises unrest as inflation rises', () => {
+		const before = base({ trueInflation: 5, unrest: 0.1 });
+		const after = tickCountry({ ...before, trueInflation: 120 }, 0.001, world);
+		expect(after.unrest).toBeGreaterThan(before.unrest);
+	});
+
+	it('turns pushed money into inflation, and less of it into a bigger economy', () => {
+		const small = tickCountry(base(), 0.001, world, 5);
+		const large = tickCountry(base(), 0.1, world, 5);
+		expect(small.trueInflation).toBeGreaterThan(base().trueInflation);
+		expect(small.trueInflation).toBeGreaterThan(large.trueInflation);
+	});
+});

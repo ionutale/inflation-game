@@ -7,8 +7,8 @@
 /** Percent per day added to inflation at full wage indexation. */
 export const INDEXATION_FEEDBACK = 0.02;
 
-/** Percentage points per day per 1% of GDP pushed. */
-export const PUSH_TO_INFLATION = 2.4;
+/** Percentage points per day when a country's own output is pushed as money. */
+export const PUSH_TO_INFLATION = 0.4;
 
 /** Percent per day of stabilisation per percent of perceived inflation. */
 export const STABILISE = 0.0015;

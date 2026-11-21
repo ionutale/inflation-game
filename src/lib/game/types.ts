@@ -27,6 +27,8 @@ export interface CountryState {
 	unrest: number;
 	/** Days until default at the current rate, or null when there is no rate. */
 	collapseInDays: number | null;
+	/** Share of world output, 0..1. */
+	gdpWeight: number;
 }
 
 export interface PushCommand {
