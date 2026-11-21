@@ -1,0 +1,67 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('tap a country, then tap the ocean', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+	const brazil = await page.evaluate(() => window.__print!.projectCountry('Brazil'));
+	await page.touchscreen.tap(brazil.x, brazil.y);
+	await expect(page.getByTestId('country-name')).toHaveText('Brazil');
+	await page.touchscreen.tap(8, 8);
+	await expect(page.getByTestId('country-stub')).toHaveCount(0);
+});
+
+test('every country can be selected at its own centre, including Lesotho', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+
+	for (const name of ['Lesotho', 'South Africa', 'Luxembourg', 'Chile']) {
+		// Look at the country first; a globe can only show one hemisphere.
+		await page.evaluate((country) => window.__print!.centerOn(country), name);
+		await page.evaluate(() => window.__print!.select(null));
+		const point = await page.evaluate((country) => window.__print!.projectCountry(country), name);
+		expect(point.visible, `${name} should be on the near side`).toBe(true);
+		await page.touchscreen.tap(point.x, point.y);
+		await expect(page.getByTestId('country-name')).toHaveText(name);
+	}
+});
+
+test('pinch zoom keeps countries tappable', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+	await page.evaluate(() => window.__print!.zoomTo(3));
+	const algeria = await page.evaluate(() => window.__print!.projectCountry('Algeria'));
+	await page.touchscreen.tap(algeria.x, algeria.y);
+	await expect(page.getByTestId('country-name')).toHaveText('Algeria');
+});
+
+test('the canvas re-fits when the viewport rotates to landscape', async ({ page }) => {
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+
+	await page.setViewportSize({ width: 844, height: 390 });
+	await expect
+		.poll(() => page.evaluate(() => document.querySelector('canvas')!.clientWidth))
+		.toBe(844);
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect
+		.poll(() => page.evaluate(() => document.querySelector('canvas')!.clientWidth))
+		.toBe(390);
+});
+
+test('no console errors and no accessibility violations', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (message) => {
+		if (message.type() === 'error') errors.push(message.text());
+	});
+	page.on('pageerror', (error) => errors.push(String(error)));
+
+	await page.goto('/?test=1');
+	await page.waitForFunction(() => Boolean(window.__print?.ready()));
+	await expect(page.getByTestId('globe-canvas')).toBeVisible();
+
+	const results = await new AxeBuilder({ page }).analyze();
+	expect(results.violations).toEqual([]);
+	expect(errors).toEqual([]);
+});

@@ -1,0 +1,48 @@
+{
+	"name": "print-game",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"packageManager": "pnpm@12.6.0",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"dev": "vite dev --host 0.0.0.0 --port 5221",
+		"build": "vite build",
+		"preview": "vite preview --host 0.0.0.0 --port 5221",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "vitest run",
+		"test:e2e": "pnpm build && playwright test && node scripts/check-bundle.mjs",
+		"size": "node scripts/check-bundle.mjs",
+		"format": "prettier --write ."
+	},
+	"dependencies": {
+		"@fontsource/ibm-plex-mono": "^5.3.0",
+		"@fontsource/inter": "^5.3.0",
+		"d3-geo": "^3.1.1",
+		"topojson-client": "^3.1.0",
+		"world-atlas": "^2.0.2"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.14.0",
+		"@playwright/test": "^1.65.1",
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@testing-library/jest-dom": "^7.0.1",
+		"@testing-library/svelte": "^5.4.2",
+		"@testing-library/user-event": "^14.6.10",
+		"@types/d3-geo": "^3.1.0",
+		"@types/node": "^26.6.6",
+		"@types/topojson-client": "^3.1.5",
+		"jsdom": "^31.0.1",
+		"prettier": "^3.10.1",
+		"prettier-plugin-svelte": "^4.1.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.0"
+	}
+}

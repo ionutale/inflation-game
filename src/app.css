@@ -1,0 +1,27 @@
+:root {
+	--ground: #0d1117;
+	--ground-raised: #11161d;
+	--ember: #c9663a;
+	--ember-soft: #f0a33c;
+	--credit: #4d9b6b;
+	--paper: #f4f1ea;
+	--ink: #e6edf3;
+	--ink-dim: #8b98a8;
+
+	color-scheme: dark;
+	font-family: 'Inter', system-ui, sans-serif;
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+	background: var(--ground);
+	color: var(--ink);
+	overscroll-behavior: none;
+}
+
+.mono {
+	font-family: 'IBM Plex Mono', ui-monospace, monospace;
+	font-variant-numeric: tabular-nums;
+}
