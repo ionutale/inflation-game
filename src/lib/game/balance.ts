@@ -8,7 +8,7 @@
 export const INDEXATION_FEEDBACK = 0.02;
 
 /** Percentage points per day when a country's own output is pushed as money. */
-export const PUSH_TO_INFLATION = 8;
+export const PUSH_TO_INFLATION = 40;
 
 /** Percent per day of stabilisation per percent of perceived inflation.
  *  Only the first 40 points are stabilisable: past that, indexed wages outrun
@@ -64,4 +64,13 @@ export const FALLEN_AFTER_DAYS = 120;
 export const MAX_CATCHUP_TICKS = 8;
 
 /** Billions per day, per unit of (inflation/100 × gdp share) across non-calm countries. */
-export const INCOME_RATE = 8;
+export const INCOME_RATE = 40;
+
+/** Credibility below which the world starts raising rates everywhere. */
+export const CREDIBILITY_SHOCK_BELOW = 40;
+
+/** Days before the IMF will look at the same country again. */
+export const IMF_COOLDOWN = 240;
+
+/** Grace after a capture before the world can notice and call the Fund. */
+export const IMF_GRACE = 30;

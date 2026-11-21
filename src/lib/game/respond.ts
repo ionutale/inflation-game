@@ -1,0 +1,66 @@
+import { CREDIBILITY_SHOCK_BELOW, IMF_COOLDOWN } from './balance';
+import type { CountryId, WorldEvent, WorldState } from './types';
+
+export interface ResponseResult {
+	state: WorldState;
+	events: WorldEvent[];
+}
+
+/**
+ * The world fighting back, once per day, in a fixed order:
+ * rate shock → IMF → capital controls → dollarization.
+ */
+export function respondOnce(state: WorldState, defaultedThisTick: string[] = []): ResponseResult {
+	const next = structuredClone(state);
+	const events: WorldEvent[] = [];
+
+	// 1. Rate shocks: a frightened world tightens, which slows every spiral.
+	if (next.credibility < CREDIBILITY_SHOCK_BELOW) {
+		const severity = (CREDIBILITY_SHOCK_BELOW - next.credibility) / CREDIBILITY_SHOCK_BELOW;
+		for (const [id, country] of Object.entries(next.countries)) {
+			// A currency that no longer exists cannot be tightened.
+			if (country.phase === 'fallen' || next.lost[id]) continue;
+			country.trueInflation *= 1 - 0.02 * severity;
+			country.unrest = Math.min(1, country.unrest + 0.002 * severity);
+		}
+	}
+
+	for (const id of Object.keys(next.countries).sort()) {
+		const country = next.countries[id];
+		if (next.lost[id] || defaultedThisTick.includes(id)) continue;
+
+		// 2. IMF programs: acute countries with a captured statistics office get
+		//    rescued, which restores some independence and breaks the concealment.
+		// The IMF acts on a country it can see: hyperinflation plus a captured
+		// statistics office. It breaks part of the capture, never all of it.
+		if (
+			country.phase === 'acute' &&
+			country.capture > 0.3 &&
+			country.perceivedInflation > 25 &&
+			next.day >= country.imfUntil
+		) {
+			country.capture = Math.max(0, country.capture - 0.25);
+			country.cbIndependence = Math.min(1, country.cbIndependence + 0.15);
+			country.imfUntil = next.day + IMF_COOLDOWN;
+			events.push({ day: next.day, kind: 'phase', country: id, note: 'IMF program' });
+		}
+
+		// 3. Capital controls: a currency in flight is walled off, halving its
+		//    trade links and its ability to infect anyone.
+		if (country.phase === 'run' && !country.controls) {
+			country.controls = true;
+			events.push({ day: next.day, kind: 'phase', country: id, note: 'capital controls' });
+		}
+
+		// 4. Dollarization: a country that has stopped believing in its own money
+		//    leaves the board for good. You cannot inflate a currency nobody holds.
+		if (country.perceivedInflation > 500 && country.capture === 0) {
+			next.lost[id] = true;
+			events.push({ day: next.day, kind: 'fall', country: id, note: 'dollarized' });
+		}
+	}
+
+	return { state: next, events };
+}
+
+export type { CountryId };

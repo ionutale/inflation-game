@@ -10,9 +10,26 @@
 		onclose: () => void;
 		/** Spendable treasury, so an unaffordable push is visibly disabled. */
 		money: number;
+		credibility: number;
+		lost: boolean;
+		oncapture: (level: 'governor' | 'statistics' | 'auditor') => void;
+		onability: (name: 'deniability' | 'blame' | 'reform') => void;
 	}
 
-	let { row, state, onpush, onclose, money }: Props = $props();
+	let { row, state, onpush, onclose, money, credibility, lost, oncapture, onability }: Props =
+		$props();
+
+	const CAPTURES = [
+		{ level: 'governor', label: 'Buy governor', money: 2, capture: 0.25 },
+		{ level: 'statistics', label: 'Capture office', money: 4, capture: 0.4 },
+		{ level: 'auditor', label: 'Prosecute auditor', money: 6, capture: 0.35 }
+	] as const;
+
+	const ABILITIES = [
+		{ name: 'deniability', label: 'Deny', credibility: 8 },
+		{ name: 'blame', label: 'Blame', credibility: 5 },
+		{ name: 'reform', label: 'Reform', credibility: 6 }
+	] as const;
 
 	const dead = $derived(state.phase === 'default' || state.phase === 'fallen');
 	// The true number is only yours to see once you have captured the statistics.
@@ -73,8 +90,36 @@
 	</div>
 
 	<div class="collapse" data-testid="dossier-collapse">
-		<span>{dead ? 'defaulted' : 'collapses in'}</span>
+		<span>{lost ? 'currency abandoned' : dead ? 'defaulted' : 'collapses in'}</span>
 		<b class="mono">{dead ? '—' : duration(state.collapseInDays)}</b>
+	</div>
+
+	<div class="section">Institutions, for sale</div>
+	<div class="actions">
+		{#each CAPTURES as option (option.level)}
+			<button
+				class="buy"
+				data-testid={`capture-${option.level}`}
+				disabled={dead || lost || money < option.money || state.capture + option.capture > 1}
+				onclick={() => oncapture(option.level)}
+			>
+				{option.label} ${option.money}B
+			</button>
+		{/each}
+	</div>
+
+	<div class="section">Abilities</div>
+	<div class="actions">
+		{#each ABILITIES as option (option.name)}
+			<button
+				class="buy"
+				data-testid={`ability-${option.name}`}
+				disabled={dead || lost || credibility < option.credibility}
+				onclick={() => onability(option.name)}
+			>
+				{option.label}
+			</button>
+		{/each}
 	</div>
 
 	<div class="actions">
@@ -83,7 +128,7 @@
 				type="button"
 				class="push"
 				data-testid={`push-${amount}`}
-				disabled={dead || amount > money}
+				disabled={dead || lost || amount > money}
 				onclick={() => onpush(amount)}
 			>
 				Push ${amount}B
@@ -203,6 +248,21 @@
 		display: flex;
 		gap: 0.5rem;
 		margin-top: 0.7rem;
+	}
+
+	.buy {
+		flex: 1;
+		min-height: 44px;
+		border: 1px solid #2d3742;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--ink-dim);
+		font-size: 0.62rem;
+		letter-spacing: 0.02em;
+	}
+
+	.buy:disabled {
+		opacity: 0.35;
 	}
 
 	.push {

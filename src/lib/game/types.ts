@@ -33,6 +33,10 @@ export interface CountryState {
 	daysInPhase: number;
 	/** Pressure imported from neighbours in a currency run, 0..1. */
 	externalPressure: number;
+	/** Capital controls are on: this country's trade links are halved. */
+	controls: boolean;
+	/** Day until which the IMF is watching this country, so it is not rescued twice. */
+	imfUntil: number;
 }
 
 export interface PushCommand {
@@ -43,7 +47,17 @@ export interface PushCommand {
 	amount: number;
 }
 
-export type Command = PushCommand;
+export type CaptureLevel = 'governor' | 'statistics' | 'auditor';
+
+export type AbilityName = 'deniability' | 'blame' | 'reform';
+
+export type Command =
+	| PushCommand
+	| { day: number; kind: 'capture'; country: CountryId; level: CaptureLevel }
+	| { day: number; kind: 'evolve'; node: string }
+	| { day: number; kind: 'ability'; ability: AbilityName; country: CountryId };
+
+export type Outcome = null | 'win' | 'lose' | 'stagnant';
 
 export interface WorldEvent {
 	day: number;
@@ -55,6 +69,17 @@ export interface WorldEvent {
 export interface WorldState {
 	seed: number;
 	day: number;
+	insight: number;
+	/** Currency is dead in this country; it will never be yours or theirs again. */
+	lost: Record<CountryId, boolean>;
+	evolutions: string[];
+	/** Days left on the Pact, or null when no pact is forming. */
+	pactDays: number | null;
+	outcome: Outcome;
+	/** Perceived inflation is frozen until this day. */
+	deniabilityUntil: number;
+	/** Day of the player's last money-moving action, for the stagnation ending. */
+	lastActionDay: number;
 	/** Treasury, in billions. */
 	money: number;
 	/** 0..100. The world's belief that prices are under control. */

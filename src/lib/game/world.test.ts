@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from './content/countries';
 import { statsFor } from './content/stats';
+import { phaseFor } from './phases';
 import { createWorld } from './world';
 
 const world = (seed = 1) =>
@@ -12,10 +13,14 @@ const world = (seed = 1) =>
 	});
 
 describe('createWorld', () => {
-	it('creates one country per row, all calm, with its starting inflation', () => {
+	it('creates one country per row, already in the phase its numbers imply', () => {
 		const w = world();
 		expect(Object.keys(w.countries)).toHaveLength(COUNTRIES.length);
-		for (const name of Object.keys(w.countries)) expect(w.countries[name].phase).toBe('calm');
+		// Starting calm regardless of the numbers handed out a free insight burst
+		// on day one, so the phase is derived at creation instead.
+		for (const name of Object.keys(w.countries)) {
+			expect(w.countries[name].phase).toBe(phaseFor(w.countries[name]));
+		}
 		expect(w.countries['Argentina'].trueInflation).toBeGreaterThan(100);
 		expect(w.day).toBe(0);
 	});

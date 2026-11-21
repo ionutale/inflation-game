@@ -10,7 +10,10 @@ import {
 	UNREST_RATE
 } from './balance';
 import { pressureTarget } from './pressure';
+import type { Modifiers } from './evolutions';
 import type { CountryState, WorldState } from './types';
+
+const NO_MODS: Modifiers = { push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 };
 
 /** Keeps `Infinity` and `NaN` out of the world. */
 function clamp(value: number, min: number, max: number): number {
@@ -28,12 +31,13 @@ export function tickCountry(
 	c: CountryState,
 	gdpShare: number,
 	state: WorldState,
-	pushed = 0
+	pushed = 0,
+	mods: Modifiers = NO_MODS
 ): CountryState {
 	const share = Math.max(gdpShare, 0.0005);
 
-	const spiral = c.wageIndexation * c.trueInflation * INDEXATION_FEEDBACK;
-	const printed = pushed > 0 ? (pushed * PUSH_TO_INFLATION) / (share * 100) : 0;
+	const spiral = c.wageIndexation * (1 + mods.indexation) * c.trueInflation * INDEXATION_FEEDBACK;
+	const printed = pushed > 0 ? (pushed * PUSH_TO_INFLATION * (1 + mods.push)) / (share * 100) : 0;
 	// Both forces are proportional to the inflation rate, so the country's fate is
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
@@ -45,8 +49,12 @@ export function tickCountry(
 
 	// Captured statistics offices and pliant press hide the truth; a free press
 	// and an independent statistics agency do not.
-	const concealment = c.capture * (1 - c.pressFreedom);
-	const perceivedInflation = Math.max(0, trueInflation * (1 - concealment));
+	const concealed = Math.min(1, c.capture * (1 - c.pressFreedom) + mods.conceal);
+	// Deniability freezes the published number outright for its thirty days.
+	const frozen = state.day < state.deniabilityUntil;
+	const perceivedInflation = frozen
+		? c.perceivedInflation
+		: Math.max(0, trueInflation * (1 - concealed));
 
 	const withInflation = { ...c, trueInflation };
 	const target = pressureTarget(withInflation);

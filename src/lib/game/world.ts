@@ -1,6 +1,7 @@
 import { COUNTRIES, type CountryRow } from './content/countries';
 import { statsFor, type CountryStats } from './content/stats';
 import type { CountryId, CountryPhase, CountryState, WorldState } from './types';
+import { phaseFor } from './phases';
 import type { TradeLinks } from './trade';
 
 const STARTING_MONEY = 5;
@@ -40,20 +41,44 @@ export function createWorld(options: {
 			unrest: Math.min(0.9, s.startingInflation / 300),
 			collapseInDays: null,
 			gdpWeight: s.gdpWeight,
+			controls: false,
+			imfUntil: 0,
 			daysInPhase: 0,
 			externalPressure: 0
 		};
 	}
 
+	for (const state of Object.values(states)) state.phase = phaseFor(state);
+
 	return {
 		seed,
 		day: 0,
+		insight: 0,
+		lost: {},
+		evolutions: [],
+		pactDays: null,
+		outcome: null,
+		deniabilityUntil: 0,
+		lastActionDay: 0,
 		money: STARTING_MONEY,
 		credibility: STARTING_CREDIBILITY,
 		countries: states,
 		events: [],
 		rng: { s: seed }
 	};
+}
+
+/** A world with no trade links — logic tests that do not care about geography. */
+export function createEmptyWorld(seed = 1): WorldState {
+	return createWorld({
+		seed,
+		countries: COUNTRIES,
+		links: {},
+		stats: (name) => {
+			const row = COUNTRIES.find((c) => c.name === name);
+			return statsFor(name, row?.tier ?? 3, seed);
+		}
+	});
 }
 
 /** The world the game actually plays: 176 rows, proximity links, derived stats. */
