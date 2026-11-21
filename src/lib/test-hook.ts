@@ -10,6 +10,13 @@ export interface PrintTestApi {
 	setSpeed: (speed: 0 | 1 | 2 | 4) => void;
 	/** Runs the simulation for a fixed number of real seconds, regardless of rAF. */
 	advanceSeconds: (seconds: number) => void;
+	capture: (name: string, level: 'governor' | 'statistics' | 'auditor') => void;
+	evolve: (id: string) => void;
+	ability: (name: 'deniability' | 'blame' | 'reform', country: string) => void;
+	outcome: () => string | null;
+	insight: () => number;
+	/** Test-only: jump straight to an ending screen. */
+	forceEnding: (outcome: 'win' | 'lose' | 'stagnant') => void;
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
 }
 

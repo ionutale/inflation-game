@@ -21,6 +21,8 @@
 	import { GameStore } from '../lib/stores/game.svelte';
 	import Hud from '../lib/ui/Hud.svelte';
 	import Dossier from '../lib/ui/Dossier.svelte';
+	import Ending from '../lib/ui/Ending.svelte';
+	import Evolution from '../lib/ui/Evolution.svelte';
 
 	const TAP_SLOP_PX = 8;
 	const FLY_ZOOM = 2.6;
@@ -36,6 +38,7 @@
 	let gesture: GestureState = { pointers: [], view };
 
 	let selected = $state<string | null>(null);
+	let showEvolution = $state(false);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
 
 	let downPoint: { x: number; y: number } | null = null;
@@ -248,6 +251,14 @@
 				draw();
 			},
 			push: (name, amount) => game.push(name, amount),
+			capture: (name, level) => game.capture(name, level),
+			evolve: (id) => game.evolve(id),
+			ability: (name, country) => game.ability(name, country),
+			outcome: () => game.world.outcome,
+			insight: () => game.world.insight,
+			forceEnding: (outcome) => {
+				game.world = { ...game.world, outcome };
+			},
 			setSpeed: (speed) => game.setSpeed(speed),
 			advanceSeconds: (seconds) => {
 				game.advanceBy(seconds * 1000);
@@ -322,6 +333,37 @@
 	></canvas>
 </main>
 
+{#if !game.world.outcome}
+	<button
+		class="evolve"
+		data-testid="open-evolution"
+		onclick={() => (showEvolution = true)}
+	>
+		EVOLVE
+	</button>
+{/if}
+
+{#if showEvolution}
+	<Evolution
+		state={game.world}
+		onbuy={(id) => game.evolve(id)}
+		onclose={() => (showEvolution = false)}
+	/>
+{/if}
+
+{#if game.world.outcome}
+	<Ending
+		outcome={game.world.outcome}
+		world={game.world}
+		onrestart={() => {
+			game.restart();
+			selected = null;
+			showEvolution = false;
+			draw();
+		}}
+	/>
+{/if}
+
 {#if selectedRow && game.world.countries[selectedRow.name]}
 	<Dossier
 		row={selectedRow}
@@ -336,6 +378,22 @@
 {/if}
 
 <style>
+	.evolve {
+		position: fixed;
+		right: 0.75rem;
+		bottom: calc(0.75rem + env(safe-area-inset-bottom));
+		z-index: 8;
+		min-height: 44px;
+		padding: 0 0.9rem;
+		border: 1px solid var(--ember);
+		border-radius: 8px;
+		background: rgba(201, 102, 58, 0.16);
+		color: var(--ember-soft);
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.7rem;
+		letter-spacing: 0.12em;
+	}
+
 	canvas {
 		position: fixed;
 		inset: 0;

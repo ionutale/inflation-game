@@ -4,6 +4,7 @@ import {
 	DEVALUATION_SPREAD,
 	TRADE_SPREAD
 } from './balance';
+import type { Modifiers } from './evolutions';
 import type { TradeLinks } from './trade';
 import type { CountryId, WorldState } from './types';
 import { clamp01 } from './pressure';
@@ -28,7 +29,8 @@ interface Imports {
 export function spreadOnce(
 	state: WorldState,
 	links: TradeLinks,
-	defaultedThisTick: CountryId[]
+	defaultedThisTick: CountryId[],
+	mods: Modifiers = { push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 }
 ): WorldState {
 	const ids = Object.keys(state.countries).sort();
 	const incoming = new Map<CountryId, Imports>();
@@ -40,16 +42,18 @@ export function spreadOnce(
 		for (const edge of links[id] ?? []) {
 			const other = state.countries[edge.to];
 			if (!other || other.id === id) continue;
+			// Capital controls halve both directions of the link.
+			const open = from.controls || other.controls ? 0.5 : 1;
 
 			// Imported inflation saturates: a neighbour at 40,000% does not put 40,000%
 			// on your shelves, it puts its import bill on them.
-			totals.inflation += edge.weight * Math.min(other.trueInflation, 100) * TRADE_SPREAD;
+			totals.inflation += edge.weight * open * Math.min(other.trueInflation, 100) * TRADE_SPREAD * (1 + mods.spread);
 			if (other.currencyPressure > 0.5) {
 				// A run only pulls in a neighbour that is already fragile: capital
 				// flees to safety, and a well-run currency is the safe place.
 				const vulnerability = clamp01((from.currencyPressure - 0.25) / 0.35);
 				totals.pressure +=
-					edge.weight * (other.currencyPressure - 0.5) * DEVALUATION_SPREAD * vulnerability;
+					edge.weight * open * (other.currencyPressure - 0.5) * DEVALUATION_SPREAD * vulnerability;
 			}
 			if (other.wageIndexation > from.wageIndexation) {
 				totals.indexation += edge.weight * DEMONSTRATION_SPREAD;

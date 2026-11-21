@@ -2,9 +2,11 @@ import { advance } from '../game/advance';
 import { MAX_CATCHUP_TICKS } from '../game/balance';
 import { COUNTRIES } from '../game/content/countries';
 import { statsFor } from '../game/content/stats';
+import { CAPTURE_COST, canCapture } from '../game/capture';
+import { canEvolve } from '../game/evolutions';
 import { canPush } from '../game/money';
 import { buildTradeLinks, type TradeLinks } from '../game/trade';
-import type { Command, CountryId, WorldState } from '../game/types';
+import type { AbilityName, CaptureLevel, Command, CountryId, WorldState } from '../game/types';
 import { createWorld, worldFromContent } from '../game/world';
 import { loadGeometry } from '../render/geometry';
 
@@ -61,7 +63,11 @@ export class GameStore {
 	 * in this pause subtracted.
 	 */
 	get availableMoney(): number {
-		return this.world.money - this.queue.reduce((sum, c) => sum + c.amount, 0);
+		const queued = this.queue.reduce(
+			(sum, c) => sum + (c.kind === 'push' ? c.amount : c.kind === 'capture' ? CAPTURE_COST[c.level].money : 0),
+			0
+		);
+		return this.world.money - queued;
 	}
 
 	/**
@@ -73,6 +79,24 @@ export class GameStore {
 		const probe: WorldState = { ...this.world, money: this.availableMoney };
 		if (!canPush(probe, country, amount)) return;
 		this.queue.push({ day: this.world.day, kind: 'push', country, amount });
+	}
+
+	/** Queues a capture. Illegal or unaffordable captures are dropped, not charged. */
+	capture(country: CountryId, level: CaptureLevel): void {
+		const probe: WorldState = { ...this.world, money: this.availableMoney };
+		if (!canCapture(probe, country, level)) return;
+		this.queue.push({ day: this.world.day, kind: 'capture', country, level });
+	}
+
+	/** Queues an evolution. Insight is charged by `advance`. */
+	evolve(id: string): void {
+		if (!canEvolve(this.world, id)) return;
+		this.queue.push({ day: this.world.day, kind: 'evolve', node: id });
+	}
+
+	/** Queues an ability, which costs credibility rather than money. */
+	ability(name: AbilityName, country: CountryId): void {
+		this.queue.push({ day: this.world.day, kind: 'ability', ability: name, country });
 	}
 
 	/** Consumes real elapsed time. Public so the rule is testable without rAF. */
@@ -93,6 +117,14 @@ export class GameStore {
 		const snapshot = $state.snapshot(this.world) as WorldState;
 		this.world = advance(snapshot, days, this.queue, this.links);
 		this.queue = this.queue.filter((command) => command.day >= this.world.day);
+	}
+
+	/** A new world, same links, next seed. */
+	restart(): void {
+		this.seed += 1;
+		this.world = worldFromContent({ seed: this.seed, links: this.links });
+		this.accumulator = 0;
+		this.queue = [];
 	}
 
 	stop(): void {

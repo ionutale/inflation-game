@@ -2,7 +2,7 @@ import { INCOME_RATE } from './balance';
 
 /** A floor, so the player can always act after a pause. */
 const BASE_TRICKLE = 0.5;
-import type { Command, CountryId, WorldState } from './types';
+import type { Command, CountryId, PushCommand, WorldState } from './types';
 
 /**
  * The treasury grows from countries that are already inflating — you earn by
@@ -24,6 +24,7 @@ export function canPush(state: WorldState, country: CountryId, amount: number): 
 	const target = state.countries[country];
 	if (!target) return false;
 	if (target.phase === 'default' || target.phase === 'fallen') return false;
+	if (state.lost[country]) return false;
 	if (!Number.isFinite(amount) || amount <= 0) return false;
 	return amount <= state.money;
 }
@@ -32,7 +33,7 @@ export function canPush(state: WorldState, country: CountryId, amount: number): 
  * Charges the treasury and nothing else; the inflation shows up in the next
  * tick, so a refused command can never be half-applied.
  */
-export function applyCommand(state: WorldState, command: Command): WorldState {
+export function applyCommand(state: WorldState, command: PushCommand): WorldState {
 	if (!canPush(state, command.country, command.amount)) return state;
 	return { ...state, money: state.money - command.amount };
 }

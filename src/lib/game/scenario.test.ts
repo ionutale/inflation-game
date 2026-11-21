@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGeometry } from '../render/geometry';
 import { advance } from './advance';
+import { RESERVE_ISSUERS } from './endgame';
 import { buildTradeLinks } from './trade';
 import { worldFromContent } from './world';
 
@@ -34,6 +35,17 @@ describe('a full run', () => {
 
 		expect(collapsed(pushed)).toBeGreaterThan(collapsed(calm));
 		expect(pushed.credibility).toBeLessThan(calm.credibility);
+	});
+
+	it('cascades to a win once the last reserve issuer falls', () => {
+		const start = createStandardWorld(7);
+		for (const id of RESERVE_ISSUERS) {
+			start.countries[id].phase = 'fallen';
+			start.countries[id].reserves = 0;
+		}
+		const w = advance(start, 500, [], links);
+		expect(w.outcome).toBe('win');
+		expect(Object.values(w.lost).filter(Boolean)).toHaveLength(0);
 	});
 
 	it('never produces NaN, Infinity or a negative number anywhere', () => {

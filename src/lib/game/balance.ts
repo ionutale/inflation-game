@@ -65,3 +65,12 @@ export const MAX_CATCHUP_TICKS = 8;
 
 /** Billions per day, per unit of (inflation/100 × gdp share) across non-calm countries. */
 export const INCOME_RATE = 8;
+
+/** Credibility below which the world starts raising rates everywhere. */
+export const CREDIBILITY_SHOCK_BELOW = 40;
+
+/** Days before the IMF will look at the same country again. */
+export const IMF_COOLDOWN = 240;
+
+/** Grace after a capture before the world can notice and call the Fund. */
+export const IMF_GRACE = 30;
