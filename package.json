@@ -1,5 +1,5 @@
 {
-	"name": "print-game",
+	"name": "inflation-game",
 	"private": true,
 	"version": "0.1.0",
 	"type": "module",
@@ -37,6 +37,7 @@
 		"@types/d3-geo": "^3.1.0",
 		"@types/node": "^26.6.6",
 		"@types/topojson-client": "^3.1.5",
+		"@vite-pwa/assets-generator": "^2.0.0",
 		"jsdom": "^31.0.1",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",

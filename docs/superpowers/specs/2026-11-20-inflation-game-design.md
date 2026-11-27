@@ -1,7 +1,7 @@
-# PRINT — Design
+# Inflation Game — Design
 
 **Status:** draft for approval
-**Title:** *PRINT*
+**Title:** *Inflation Game*
 **Date:** 2026-11-20
 **Shape:** mobile-first portrait web game, real-time with pause, single player
 
@@ -11,7 +11,7 @@
 
 You are inflation. Not a person, not an organization — a *process*, released into the world economy, and your goal is to become permanent.
 
-Plague Inc gave us the shape: a small thing spreads across a world map, you spend points to mutate it, a hidden simulation decides what happens, and the tension is that being noticeable gets you killed. PRINT keeps that skeleton and swaps the pathogen.
+Plague Inc gave us the shape: a small thing spreads across a world map, you spend points to mutate it, a hidden simulation decides what happens, and the tension is that being noticeable gets you killed. Inflation Game keeps that skeleton and swaps the pathogen.
 
 The swap is not cosmetic, because inflation behaves differently from a virus in four ways that become the four pillars of this game:
 
@@ -437,6 +437,6 @@ M0–M2 is the minimum "is this worth continuing" proof. M3 is where it either b
 
 ## 14. Open questions for the human
 
-1. **Title** — *PRINT*. The trait you buy on day one is still called "Transitory"; the game is not.
+1. **Title** — *Inflation Game*. The trait you buy on day one is still called "Transitory"; the game is not.
 2. **Real countries, real numbers, real names in copy.** Punch at institutions, euphemisms and central-bank language; never at peoples or named individuals. This rule governs the entire copy pass in §11.
 3. **Default difficulty** — open until the audience question is settled (see the note in §8.9).

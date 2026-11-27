@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# PRINT is a client-only SPA built by @sveltejs/adapter-static.
+# Inflation Game is a client-only SPA built by @sveltejs/adapter-static.
 # Deploy the build as a Vercel prebuilt static output with a 200.html fallback,
 # which is the same shape as the other games in this playground.
 pnpm build

@@ -22,7 +22,7 @@
 </script>
 
 <div class="start" data-testid="start" role="dialog" aria-modal="true" aria-label="Start a run">
-	<p class="kicker">PRINT</p>
+	<p class="kicker">Inflation Game</p>
 	<h1>You are the money</h1>
 	<p class="lede">Pick how you arrive, then pick where it starts. Nothing begins until you choose.</p>
 

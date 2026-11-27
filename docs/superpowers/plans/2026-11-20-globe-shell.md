@@ -1,4 +1,4 @@
-# PRINT — Globe Shell Implementation Plan
+# Inflation Game — Globe Shell Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** SvelteKit 3 + Svelte 5 (runes), TypeScript, Vite 8, `d3-geo`, `world-atlas` + `topojson-client`, Vitest + Testing Library, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-11-20-print-design.md` (§9.2 globe, §10.2 structure, §10.5 performance)
+**Spec:** `docs/superpowers/specs/2026-11-20-inflation-game-design.md` (§9.2 globe, §10.2 structure, §10.5 performance)
 
 ---
 
@@ -52,7 +52,7 @@ These are the input classes the spec leaves implicit and a person will absolutel
 
 ```json
 {
-	"name": "print-game",
+	"name": "inflation-game",
 	"private": true,
 	"version": "0.1.0",
 	"type": "module",

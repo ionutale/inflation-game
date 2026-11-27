@@ -1,6 +1,6 @@
 import type { WorldState } from './game/types';
 
-export const SAVE_KEY = 'print.save.v1';
+export const SAVE_KEY = 'inflation-game.save.v1';
 const VERSION = 1;
 
 interface Blob {

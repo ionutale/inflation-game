@@ -1,5 +1,5 @@
 /**
- * Country rows for PRINT.
+ * Country rows for Inflation Game.
  *
  * `name` is the feature name in `world-atlas/countries-110m.json`, and it is the
  * primary key joining content to geometry. Do not "fix" spellings — the parity

@@ -1,4 +1,4 @@
-# PRINT — Simulation Core Implementation Plan (Plan 2 of 3)
+# Inflation Game — Simulation Core Implementation Plan (Plan 2 of 3)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** existing SvelteKit 3 + Svelte 5 app, Vitest, Playwright. No new runtime dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-11-20-print-design.md` (§8.1–8.4, §8.7, §9.1, §9.3, §10.3, §10.4)
+**Spec:** `docs/superpowers/specs/2026-11-20-inflation-game-design.md` (§8.1–8.4, §8.7, §9.1, §9.3, §10.3, §10.4)
 **Prior plan:** `docs/superpowers/plans/2026-11-20-globe-shell.md` (shipped on `master`)
 
 ---
