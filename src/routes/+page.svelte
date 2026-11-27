@@ -23,6 +23,7 @@
 	import Dossier from '../lib/ui/Dossier.svelte';
 	import Ending from '../lib/ui/Ending.svelte';
 	import Evolution from '../lib/ui/Evolution.svelte';
+	import Start from '../lib/ui/Start.svelte';
 
 	const TAP_SLOP_PX = 8;
 	const FLY_ZOOM = 2.6;
@@ -257,6 +258,7 @@
 			ability: (name, country) => game.ability(name, country),
 			outcome: () => game.world.outcome,
 			insight: () => game.world.insight,
+			start: (origin, country) => game.begin(origin, country),
 			forceEnding: (outcome) => {
 				game.world = { ...game.world, outcome };
 			},
@@ -278,7 +280,11 @@
 			}
 		});
 
-		void game.start();
+		void game.load().then(() => {
+			// Playwright drives the game directly; a real player sees the start screen.
+			const autoStart = location.search.includes('test=1') && !location.search.includes('test=start');
+			if (autoStart) game.begin('stimulus', 'Argentina');
+		});
 
 		// The simulation's heartbeat: one call per frame, and the store decides
 		// how many days that is worth at the current speed.
@@ -333,6 +339,14 @@
 		onpointercancel={onPointerCancel}
 	></canvas>
 </main>
+
+{#if !game.started}
+	<Start
+		canResume={game.hasSave}
+		onstart={(origin, country) => game.begin(origin, country)}
+		onresume={() => game.resume()}
+	/>
+{/if}
 
 {#if game.world.pactDays !== null}
 	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>

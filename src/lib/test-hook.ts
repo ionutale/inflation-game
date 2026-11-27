@@ -17,6 +17,7 @@ export interface PrintTestApi {
 	insight: () => number;
 	/** Test-only: jump straight to an ending screen. */
 	forceEnding: (outcome: 'win' | 'lose' | 'stagnant') => void;
+	start: (origin: 'stimulus' | 'energy' | 'war' | 'emerging', country: string) => void;
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
 }
 
@@ -28,7 +29,14 @@ type TestWindow = Window & { __print?: PrintTestApi };
  */
 export function installTestHook(api: PrintTestApi): void {
 	if (typeof window === 'undefined') return;
+
+	// In production the whole surface is behind a build-time flag, so a shipped
+	// bundle has no way to reach the simulation from the console.
+	const allowed = import.meta.env.DEV || import.meta.env.VITE_TEST_HOOK === '1';
+	if (!allowed && import.meta.env.MODE !== 'test') return;
+
 	const requested = typeof location !== 'undefined' && location.search.includes('test=1');
 	if (!requested && import.meta.env.MODE !== 'test') return;
+
 	(window as TestWindow).__print = api;
 }

@@ -9,6 +9,8 @@ import { buildTradeLinks, type TradeLinks } from '../game/trade';
 import type { AbilityName, CaptureLevel, Command, CountryId, WorldState } from '../game/types';
 import { createWorld, worldFromContent } from '../game/world';
 import { loadGeometry } from '../render/geometry';
+import { clearWorld, loadWorld, saveWorld } from '../persistence';
+import { startWorld, type OriginId } from '../game/origins';
 
 /** One simulated day per real second at 1×. */
 export const DAY_MS = 1000;
@@ -33,6 +35,9 @@ export class GameStore {
 	world = $state<WorldState>(seedWorld(1));
 	speed = $state<0 | 1 | 2 | 4>(1);
 	ready = $state(false);
+	/** False until the player has chosen an origin and a country. */
+	started = $state(false);
+	hasSave = $state(false);
 
 	private seed: number;
 	private accumulator = 0;
@@ -45,17 +50,43 @@ export class GameStore {
 	}
 
 	/** Loads geometry and rebuilds the world with real trade links. */
-	async start(): Promise<void> {
+	async load(): Promise<void> {
 		const geometry = await loadGeometry();
 		this.links = buildTradeLinks(geometry);
-		this.world = worldFromContent({ seed: this.seed, links: this.links });
+		this.hasSave = loadWorld() !== null;
 		this.ready = true;
+	}
+
+	/** Begins a run the player chose. Nothing ticks until this happens. */
+	begin(origin: OriginId, country: CountryId): void {
+		this.world = startWorld({ seed: this.seed, links: this.links, origin, country });
+		this.started = true;
+		this.queue = [];
+		this.accumulator = 0;
+		saveWorld(this.world);
+	}
+
+	/** Resumes the saved run, if there is one. */
+	resume(): boolean {
+		const saved = loadWorld();
+		if (!saved) return false;
+		this.world = saved;
+		this.started = true;
+		this.queue = [];
+		this.accumulator = 0;
+		return true;
 	}
 
 	setSpeed(speed: 0 | 1 | 2 | 4): void {
 		this.speed = speed;
 		// A pause is not a backlog: nothing should accumulate while stopped.
-		if (speed === 0) this.accumulator = 0;
+		if (speed === 0) {
+			this.accumulator = 0;
+			if (this.started) {
+				saveWorld($state.snapshot(this.world) as WorldState);
+				this.hasSave = true;
+			}
+		}
 	}
 
 	/**
@@ -101,7 +132,7 @@ export class GameStore {
 
 	/** Consumes real elapsed time. Public so the rule is testable without rAF. */
 	advanceBy(elapsedMs: number): void {
-		if (this.speed === 0) return;
+		if (this.speed === 0 || !this.started) return;
 
 		this.accumulator += elapsedMs * this.speed;
 		const due = Math.floor(this.accumulator / DAY_MS);
@@ -115,8 +146,15 @@ export class GameStore {
 		// `advance` deep-clones its input, and Svelte's state proxy is not
 		// structured-cloneable, so it gets a plain snapshot.
 		const snapshot = $state.snapshot(this.world) as WorldState;
+		const before = this.world.day;
 		this.world = advance(snapshot, days, this.queue, this.links);
 		this.queue = this.queue.filter((command) => command.day >= this.world.day);
+
+		// Autosave on a coarse day boundary, and always when the run ends.
+		if (Math.floor(this.world.day / 30) !== Math.floor(before / 30) || this.world.outcome) {
+			saveWorld($state.snapshot(this.world) as WorldState);
+			this.hasSave = true;
+		}
 	}
 
 	/** A new world, same links, next seed. */
@@ -125,6 +163,9 @@ export class GameStore {
 		this.world = worldFromContent({ seed: this.seed, links: this.links });
 		this.accumulator = 0;
 		this.queue = [];
+		this.started = false;
+		clearWorld();
+		this.hasSave = false;
 	}
 
 	stop(): void {

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { GameStore } from './game.svelte';
 
-const store = () => new GameStore(1);
+const store = () => {
+	const game = new GameStore(1);
+	game.begin('stimulus', 'Argentina');
+	return game;
+};
 
 describe('game store loop', () => {
 	it('consumes one day per second at 1x', () => {
@@ -29,6 +33,23 @@ describe('game store loop', () => {
 		const after = s.world.day;
 		s.advanceBy(16);
 		expect(s.world.day).toBe(after);
+	});
+
+	it('does not tick before a run has begun', () => {
+		const game = new GameStore(1);
+		game.advanceBy(5000);
+		expect(game.world.day).toBe(0);
+		expect(game.started).toBe(false);
+	});
+
+	it('saves and resumes the same day', () => {
+		const game = store();
+		game.advanceBy(3000);
+		game.setSpeed(0);
+		const day = game.world.day;
+		const next = new GameStore(1);
+		expect(next.resume()).toBe(true);
+		expect(next.world.day).toBe(day);
 	});
 
 	it('pauses when speed is zero', () => {

@@ -13,7 +13,7 @@
 		"preview": "vite preview --host 0.0.0.0 --port 5221",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
-		"test:e2e": "pnpm build && playwright test && node scripts/check-bundle.mjs",
+		"test:e2e": "VITE_TEST_HOOK=1 pnpm build && playwright test && node scripts/check-bundle.mjs",
 		"size": "node scripts/check-bundle.mjs",
 		"format": "prettier --write .",
 		"deploy:vercel": "bash scripts/deploy-vercel.sh"

@@ -41,7 +41,15 @@
 	}
 </script>
 
-<aside data-testid="dossier" aria-label="Country dossier">
+<div
+	class="dossier"
+	data-testid="dossier"
+	role="dialog"
+	aria-modal="true"
+	tabindex="-1"
+	aria-label="Country dossier"
+	onkeydown={(event) => event.key === 'Escape' && onclose()}
+>
 	<div class="grab" aria-hidden="true"></div>
 
 	<div class="head">
@@ -135,10 +143,10 @@
 			</button>
 		{/each}
 	</div>
-</aside>
+</div>
 
 <style>
-	aside {
+	.dossier {
 		position: fixed;
 		left: 0;
 		right: 0;

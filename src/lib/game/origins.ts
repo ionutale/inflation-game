@@ -1,0 +1,59 @@
+import { COUNTRIES } from './content/countries';
+import { ORIGINS, type Origin, type OriginId } from './content/origins';
+import type { TradeLinks } from './trade';
+import type { CountryId, WorldState } from './types';
+import { worldFromContent } from './world';
+
+export { ORIGINS };
+export type { Origin, OriginId };
+
+/**
+ * The world the player actually begins: the standard world, then an origin
+ * story's fingerprints, then the country they chose as the fuse.
+ */
+export function startWorld(options: {
+	seed: number;
+	links: TradeLinks;
+	origin: OriginId;
+	country: CountryId;
+}): WorldState {
+	const origin = ORIGINS.find((o) => o.id === options.origin) ?? ORIGINS[0];
+	const world = worldFromContent({ seed: options.seed, links: options.links });
+
+	world.money += origin.modifiers.money ?? 0;
+	world.credibility += origin.modifiers.credibility ?? 0;
+
+	if (origin.id === 'emerging') {
+		for (const country of Object.values(world.countries)) {
+			country.cbIndependence = Math.max(0.05, country.cbIndependence - 0.15);
+			country.trueInflation *= 1.5;
+			country.perceivedInflation = country.trueInflation;
+		}
+	}
+	if (origin.id === 'energy') {
+		for (const country of Object.values(world.countries)) country.debtToGdp += 15;
+	}
+
+	const chosen = world.countries[options.country];
+	if (chosen) {
+		chosen.trueInflation = Math.max(chosen.trueInflation, 40);
+		chosen.perceivedInflation = chosen.trueInflation;
+		chosen.phase = 'acute';
+	}
+
+	return world;
+}
+
+/** 3 is Switzerland, 1 is Argentina: the stars measure how hard it is to rot. */
+export function difficultyOf(world: WorldState, country: CountryId): 1 | 2 | 3 {
+	const target = world.countries[country];
+	if (!target) return 2;
+	let stars = 1;
+	if (target.cbIndependence > 0.6) stars++;
+	if (target.trueInflation < 10) stars++;
+	return stars as 1 | 2 | 3;
+}
+
+export const START_COUNTRIES: CountryId[] = [
+	'Argentina', 'Turkey', 'Brazil', 'Nigeria', 'United States of America', 'Germany', 'Japan', 'Switzerland'
+].filter((id) => COUNTRIES.some((c) => c.name === id));
