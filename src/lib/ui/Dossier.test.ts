@@ -30,6 +30,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 100,
 			lost: false,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-true')).toHaveTextContent('248');
@@ -47,6 +49,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 100,
 			lost: false,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-collapse')).toHaveTextContent('3 months');
@@ -54,7 +58,7 @@ describe('Dossier', () => {
 
 	it('reports the amount a push button was given', async () => {
 		const onpush = vi.fn();
-		render(Dossier, { row, state: fixture(), onpush, onclose: () => {}, oncapture: () => {}, onability: () => {}, credibility: 100, lost: false, money: 100 });
+		render(Dossier, { row, state: fixture(), onpush, onclose: () => {}, oncapture: () => {}, onability: () => {}, credibility: 100, lost: false, sheet: 'half' as const, onSheet: () => {}, money: 100 });
 		await userEvent.click(screen.getByTestId('push-5'));
 		expect(onpush).toHaveBeenCalledWith(5);
 	});
@@ -69,6 +73,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 100,
 			lost: false,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-true')).not.toHaveTextContent('248');
@@ -86,6 +92,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 2,
 			lost: false,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 100
 		});
 		expect(screen.getByTestId('capture-statistics')).toBeEnabled();
@@ -105,6 +113,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 100,
 			lost: true,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 100
 		});
 		expect(screen.getByTestId('dossier-collapse')).toHaveTextContent('abandoned');
@@ -121,6 +131,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 100,
 			lost: false,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 2
 		});
 		expect(screen.getByTestId('push-5')).toBeDisabled();
@@ -137,6 +149,8 @@ describe('Dossier', () => {
 			onability: () => {},
 			credibility: 100,
 			lost: false,
+			sheet: 'half' as const,
+			onSheet: () => {},
 			money: 100
 		});
 		expect(screen.getByTestId('push-1')).toBeDisabled();

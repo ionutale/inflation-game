@@ -25,6 +25,8 @@
 	import Evolution from '../lib/ui/Evolution.svelte';
 	import Start from '../lib/ui/Start.svelte';
 	import FrontPage from '../lib/ui/FrontPage.svelte';
+	import Onboarding from '../lib/ui/Onboarding.svelte';
+	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import Ticker from '../lib/ui/Ticker.svelte';
 	import { tickerLine } from '../lib/game/headlines';
 
@@ -44,6 +46,8 @@
 	let selected = $state<string | null>(null);
 	let showEvolution = $state(false);
 	let showNews = $state(false);
+	let showTour = $state(false);
+	let sheet = $state<'peek' | 'half' | 'full'>('half');
 	const latestEvent = $derived(game.world.events.at(-1) ?? null);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
 
@@ -363,13 +367,25 @@
 {#if !game.started}
 	<Start
 		canResume={game.hasSave}
-		onstart={(origin, country) => game.begin(origin, country)}
+		onstart={(origin, country) => {
+			game.begin(origin, country);
+			showTour = !hasOnboarded();
+		}}
 		onresume={() => game.resume()}
 	/>
 {/if}
 
 {#if game.world.pactDays !== null}
 	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>
+{/if}
+
+{#if showTour}
+	<Onboarding
+		ondone={() => {
+			markOnboarded();
+			showTour = false;
+		}}
+	/>
 {/if}
 
 {#if showNews}
@@ -407,6 +423,8 @@
 		money={game.availableMoney}
 		credibility={game.world.credibility}
 		lost={Boolean(selected && game.world.lost[selected])}
+		sheet={sheet}
+		onSheet={(next) => (sheet = next)}
 		onclose={() => {
 			selected = null;
 			draw();

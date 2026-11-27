@@ -2,6 +2,7 @@
 	import { billions, duration, percent } from '../format';
 	import type { CountryRow } from '../game/content/countries';
 	import type { CountryState } from '../game/types';
+	import { SHEET_HEIGHT, nextSheet, type SheetState } from './sheet';
 
 	interface Props {
 		row: CountryRow;
@@ -12,11 +13,13 @@
 		money: number;
 		credibility: number;
 		lost: boolean;
+		sheet: SheetState;
+		onSheet: (next: SheetState) => void;
 		oncapture: (level: 'governor' | 'statistics' | 'auditor') => void;
 		onability: (name: 'deniability' | 'blame' | 'reform') => void;
 	}
 
-	let { row, state, onpush, onclose, money, credibility, lost, oncapture, onability }: Props =
+	let { row, state, onpush, onclose, money, credibility, lost, sheet, onSheet, oncapture, onability }: Props =
 		$props();
 
 	const CAPTURES = [
@@ -35,6 +38,7 @@
 	// The true number is only yours to see once you have captured the statistics.
 	const audited = $derived(state.capture > 0);
 	const pushes = [1, 5] as const;
+	let startY = 0;
 
 	function bar(value: number): string {
 		return value.toFixed(2);
@@ -50,7 +54,19 @@
 	aria-label="Country dossier"
 	onkeydown={(event) => event.key === 'Escape' && onclose()}
 >
-	<div class="grab" aria-hidden="true"></div>
+	<div
+		class="grab"
+		data-testid="sheet-handle"
+		role="button"
+		tabindex="0"
+		aria-label="Resize country dossier"
+		onpointerdown={(event) => {
+			startY = event.clientY;
+		}}
+		onpointerup={(event) => {
+			onSheet(nextSheet(sheet, event.clientY - startY));
+		}}
+	></div>
 
 	<div class="head">
 		<div>
