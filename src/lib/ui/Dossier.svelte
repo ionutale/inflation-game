@@ -48,6 +48,7 @@
 <div
 	class="dossier"
 	data-testid="dossier"
+	style:max-height={SHEET_HEIGHT[sheet]}
 	role="dialog"
 	aria-modal="true"
 	tabindex="-1"
