@@ -7,11 +7,11 @@ const world = () => createEmptyWorld(7);
 describe('the world responds', () => {
 	it('raises rates everywhere when credibility collapses', () => {
 		const state = { ...world(), credibility: 10 };
+		const inflation = state.countries['Argentina'].trueInflation;
+		const unrest = state.countries['Argentina'].unrest;
 		const { state: after } = respondOnce(state);
-		expect(after.countries['Argentina'].trueInflation).toBeLessThan(
-			state.countries['Argentina'].trueInflation
-		);
-		expect(after.countries['Argentina'].unrest).toBeGreaterThan(state.countries['Argentina'].unrest);
+		expect(after.countries['Argentina'].trueInflation).toBeLessThan(inflation);
+		expect(after.countries['Argentina'].unrest).toBeGreaterThan(unrest);
 	});
 
 	it('sends the IMF to a captured, visibly acute country, once per cooldown', () => {

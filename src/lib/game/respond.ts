@@ -10,8 +10,12 @@ export interface ResponseResult {
  * The world fighting back, once per day, in a fixed order:
  * rate shock → IMF → capital controls → dollarization.
  */
+/**
+ * Mutates the world in place: `advance` already owns a working copy, and cloning
+ * 176 countries again every day was most of the tick's cost.
+ */
 export function respondOnce(state: WorldState, defaultedThisTick: string[] = []): ResponseResult {
-	const next = structuredClone(state);
+	const next = state;
 	const events: WorldEvent[] = [];
 
 	// 1. Rate shocks: a frightened world tightens, which slows every spiral.

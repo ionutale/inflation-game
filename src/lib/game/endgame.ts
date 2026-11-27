@@ -24,7 +24,8 @@ function inCrisis(state: WorldState, id: CountryId): boolean {
  */
 export function updateEndgame(state: WorldState): WorldState {
 	if (state.outcome) return state;
-	const next = structuredClone(state);
+	// Mutates in place for the same reason as `respondOnce`: `advance` owns the copy.
+	const next = state;
 
 	// The Last Anchor: with no safe haven left, there is nowhere to run to, and
 	// every solvent currency becomes a flight risk at once.
