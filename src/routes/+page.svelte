@@ -348,7 +348,7 @@
 		onpointercancel={onPointerCancel}
 	></canvas>
 
-	{#if game.started && !game.world.outcome}
+	{#if game.started && !game.world.outcome && !showTour}
 	<Ticker line={tickerLine(game.world)} />
 	<button class="news" data-testid="open-news" onclick={() => (showNews = true)}>NEWS</button>
 {/if}
