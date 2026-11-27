@@ -1,5 +1,4 @@
 import { TEMPLATES } from './content/headlines';
-import { uniformFrom } from './rng';
 import type { WorldEvent, WorldState } from './types';
 
 function fill(template: string, country: string, n: number): string {
@@ -14,8 +13,12 @@ export function headlineFor(world: WorldState, event: WorldEvent): string {
 	const pool =
 		TEMPLATES[event.note as keyof typeof TEMPLATES] ??
 		TEMPLATES[event.kind === 'default' ? 'default' : 'warming'];
-	const index = Math.floor(uniformFrom(world.seed + event.day, event.country) * pool.length);
-	const template = pool[Math.min(pool.length - 1, index)];
+	// A character sum spreads countries across templates evenly; hashing on
+	// (country, day) alone sent most day-zero events to the same line.
+	let sum = 0;
+	for (const ch of event.country) sum = (sum * 31 + ch.charCodeAt(0)) % 100003;
+	const index = (sum + event.day + world.seed) % pool.length;
+	const template = pool[index];
 	return fill(template, event.country, event.day % 12);
 }
 

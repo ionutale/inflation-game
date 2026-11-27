@@ -55,6 +55,7 @@
 		border-bottom: 3px double #15140f;
 		padding-bottom: 0.35rem;
 		margin-bottom: 0.6rem;
+		padding-right: 2.6rem;
 	}
 
 	.masthead b {
