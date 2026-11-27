@@ -70,8 +70,8 @@
 			<b class="mono">{state.reserves.toFixed(1)} mo</b>
 		</div>
 		<div class="kv">
-			<span>printed</span>
-			<b class="mono">{billions(state.gdpWeight * 1000)}</b>
+			<span>treasury</span>
+			<b class="mono">{billions(money)}</b>
 		</div>
 	</div>
 

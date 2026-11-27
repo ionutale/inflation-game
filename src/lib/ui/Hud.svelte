@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { billions, percent } from '../format';
+	import { percent } from '../format';
 	import type { WorldState } from '../game/types';
 
 	interface Props {
@@ -30,10 +30,6 @@
 		<div class="stat">
 			<span class="label">Credibility</span>
 			<span class="value mono" data-testid="hud-credibility">{Math.round(world.credibility)}</span>
-		</div>
-		<div class="stat">
-			<span class="label">Printed</span>
-			<span class="value mono" data-testid="hud-money">{billions(world.money)}</span>
 		</div>
 		<div class="stat day">
 			<span class="label">Day</span>

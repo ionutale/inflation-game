@@ -26,7 +26,6 @@ describe('Hud', () => {
 		render(Hud, { world: sampleWorld(), speed: 1, onset: () => {} });
 		expect(screen.getByTestId('hud-cpi')).toHaveTextContent('6.4%');
 		expect(screen.getByTestId('hud-day')).toHaveTextContent('214');
-		expect(screen.getByTestId('hud-money')).toHaveTextContent('4.2');
 		expect(screen.getByTestId('hud-credibility')).toHaveTextContent('38');
 	});
 
