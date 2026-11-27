@@ -24,6 +24,9 @@
 	import Ending from '../lib/ui/Ending.svelte';
 	import Evolution from '../lib/ui/Evolution.svelte';
 	import Start from '../lib/ui/Start.svelte';
+	import FrontPage from '../lib/ui/FrontPage.svelte';
+	import Ticker from '../lib/ui/Ticker.svelte';
+	import { tickerLine } from '../lib/game/headlines';
 
 	const TAP_SLOP_PX = 8;
 	const FLY_ZOOM = 2.6;
@@ -40,6 +43,7 @@
 
 	let selected = $state<string | null>(null);
 	let showEvolution = $state(false);
+	let showNews = $state(false);
 	const latestEvent = $derived(game.world.events.at(-1) ?? null);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
 
@@ -259,6 +263,7 @@
 			outcome: () => game.world.outcome,
 			insight: () => game.world.insight,
 			start: (origin, country) => game.begin(origin, country),
+			headline: () => tickerLine(game.world),
 			forceEnding: (outcome) => {
 				game.world = { ...game.world, outcome };
 			},
@@ -338,6 +343,21 @@
 		onpointerup={onPointerUp}
 		onpointercancel={onPointerCancel}
 	></canvas>
+
+	{#if game.started && !game.world.outcome}
+	<Ticker line={tickerLine(game.world)} />
+	<button class="news" data-testid="open-news" onclick={() => (showNews = true)}>NEWS</button>
+{/if}
+
+{#if !game.world.outcome}
+	<button
+		class="evolve"
+		data-testid="open-evolution"
+		onclick={() => (showEvolution = true)}
+	>
+		EVOLVE
+	</button>
+{/if}
 </main>
 
 {#if !game.started}
@@ -352,18 +372,8 @@
 	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>
 {/if}
 
-{#if latestEvent}
-	<p class="wire" data-testid="wire">{latestEvent.country} · {latestEvent.note}</p>
-{/if}
-
-{#if !game.world.outcome}
-	<button
-		class="evolve"
-		data-testid="open-evolution"
-		onclick={() => (showEvolution = true)}
-	>
-		EVOLVE
-	</button>
+{#if showNews}
+	<FrontPage world={game.world} onclose={() => (showNews = false)} />
 {/if}
 
 {#if showEvolution}
@@ -439,17 +449,20 @@
 		white-space: nowrap;
 	}
 
-	.wire {
+	.news {
 		position: fixed;
 		left: 0.75rem;
-		bottom: calc(0.75rem + env(safe-area-inset-bottom));
-		z-index: 8;
-		margin: 0;
-		max-width: 60%;
+		top: calc(4.4rem + env(safe-area-inset-top));
+		z-index: 10;
+		min-height: 44px;
+		padding: 0 0.8rem;
+		border: 1px solid #2d3742;
+		border-radius: 8px;
+		background: rgba(17, 22, 29, 0.85);
 		color: var(--ink-dim);
 		font-family: 'IBM Plex Mono', monospace;
-		font-size: 0.6rem;
-		letter-spacing: 0.02em;
+		font-size: 0.65rem;
+		letter-spacing: 0.12em;
 	}
 
 	canvas {

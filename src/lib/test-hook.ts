@@ -18,6 +18,7 @@ export interface PrintTestApi {
 	/** Test-only: jump straight to an ending screen. */
 	forceEnding: (outcome: 'win' | 'lose' | 'stagnant') => void;
 	start: (origin: 'stimulus' | 'energy' | 'war' | 'emerging', country: string) => void;
+	headline: () => string;
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
 }
 
