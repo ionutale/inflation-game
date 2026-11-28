@@ -68,6 +68,8 @@ describe('page', () => {
 
 		tapAt(canvas, testApi().projectCountry('Brazil'));
 		await tick();
+		// A deliberate second choice, not a double tap.
+		await new Promise((resolve) => setTimeout(resolve, 320));
 		tapAt(canvas, testApi().projectCountry('Algeria'));
 		await tick();
 

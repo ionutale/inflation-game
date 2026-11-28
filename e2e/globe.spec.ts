@@ -27,6 +27,8 @@ test('every country can be selected at its own centre, including Lesotho', async
 		expect(point.visible, `${name} should be on the near side`).toBe(true);
 		await page.touchscreen.tap(point.x, point.y);
 		await expect(page.getByTestId('dossier-name')).toHaveText(name);
+		// Distinct choices, not a double tap: wait out the double-tap window.
+		await page.waitForTimeout(320);
 	}
 });
 

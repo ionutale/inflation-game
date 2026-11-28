@@ -19,6 +19,15 @@ body {
 	background: var(--ground);
 	color: var(--ink);
 	overscroll-behavior: none;
+	/* The globe has its own pinch and zoom; the browser's double-tap zoom only
+	   ever fights it. `manipulation` keeps taps and scrolling, drops the rest. */
+	touch-action: manipulation;
+	-webkit-text-size-adjust: 100%;
+}
+
+button,
+a {
+	touch-action: manipulation;
 }
 
 .mono {

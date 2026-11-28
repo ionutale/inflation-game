@@ -27,6 +27,7 @@
 	import FrontPage from '../lib/ui/FrontPage.svelte';
 	import Onboarding from '../lib/ui/Onboarding.svelte';
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
+	import { isDoubleTap } from '../lib/ui/tap';
 	import Ticker from '../lib/ui/Ticker.svelte';
 	import { tickerLine } from '../lib/game/headlines';
 
@@ -46,6 +47,7 @@
 	let selected = $state<string | null>(null);
 	let showEvolution = $state(false);
 	let showNews = $state(false);
+	let lastTap: { at: number; x: number; y: number } | null = null;
 	let showTour = $state(false);
 	let sheet = $state<'peek' | 'half' | 'full'>('half');
 	const latestEvent = $derived(game.world.events.at(-1) ?? null);
@@ -166,6 +168,12 @@
 	}
 
 	function handleTap(tap: { x: number; y: number }): void {
+		// A second tap in the same beat is a double tap: ignore it rather than
+		// re-targeting the camera at whatever is under the finger mid-flight.
+		const now = performance.now();
+		if (isDoubleTap(lastTap, now, tap.x, tap.y)) return;
+		lastTap = { at: now, x: tap.x, y: tap.y };
+
 		const hit = pickCountry(view, tap, geometry);
 		if (!hit) {
 			selected = null;
