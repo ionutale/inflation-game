@@ -415,6 +415,7 @@
 
 <Hud
 		world={game.world}
+		income={game.incomePerDay}
 		speed={game.speed}
 		onset={(speed) => game.setSpeed(speed)}
 		onhelp={(stat) => (help = stat)}
@@ -580,7 +581,7 @@
 	.evolve {
 		position: fixed;
 		right: 0.75rem;
-		top: calc(4.4rem + env(safe-area-inset-top));
+		top: calc(5.5rem + env(safe-area-inset-top));
 		z-index: 10;
 		min-height: 44px;
 		padding: 0 0.9rem;
@@ -612,7 +613,7 @@
 	}
 
 	.news.missions {
-		top: calc(7.6rem + env(safe-area-inset-top));
+		top: calc(8.7rem + env(safe-area-inset-top));
 	}
 
 	.pip {
@@ -628,7 +629,7 @@
 	.news.gear {
 		left: auto;
 		right: 0.75rem;
-		top: calc(7.6rem + env(safe-area-inset-top));
+		top: calc(8.7rem + env(safe-area-inset-top));
 		min-width: 44px;
 		font-size: 0.9rem;
 	}
@@ -636,7 +637,7 @@
 	.news {
 		position: fixed;
 		left: 0.75rem;
-		top: calc(4.4rem + env(safe-area-inset-top));
+		top: calc(5.5rem + env(safe-area-inset-top));
 		z-index: 10;
 		min-height: 44px;
 		padding: 0 0.8rem;

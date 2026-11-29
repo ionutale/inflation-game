@@ -1,16 +1,17 @@
 <script lang="ts">
-	import { percent } from '../format';
+	import { billions, percent } from '../format';
 	import type { WorldState } from '../game/types';
 	import { worldCpi } from '../game/world-view';
 
 	interface Props {
 		world: WorldState;
+		income: number;
 		speed: 0 | 1 | 2 | 4;
 		onset: (speed: 0 | 1 | 2 | 4) => void;
 		onhelp: (stat: 'cpi' | 'credibility') => void;
 	}
 
-	let { world, speed, onset, onhelp }: Props = $props();
+	let { world, speed, income, onset, onhelp }: Props = $props();
 
 	const cpi = $derived(worldCpi(world));
 
@@ -18,43 +19,53 @@
 </script>
 
 <header data-testid="hud" aria-label="World status">
-	<div class="stats">
-		<button class="stat" data-testid="hud-cpi-help" onclick={() => onhelp('cpi')}>
-			<span class="label">CPI</span>
-			{#key Math.round(cpi * 10)}
-				<span class="value mono bump" data-testid="hud-cpi">{percent(cpi)}</span>
-			{/key}
-		</button>
-		<button
-			class="stat"
-			data-testid="hud-credibility-help"
-			onclick={() => onhelp('credibility')}
-		>
-			<span class="label">Credibility</span>
-			{#key Math.round(world.credibility)}
-				<span class="value mono bump" data-testid="hud-credibility"
-					>{Math.round(world.credibility)}</span
+	<div class="row">
+		<div class="stats">
+			<button class="stat" data-testid="hud-cpi-help" onclick={() => onhelp('cpi')}>
+				<span class="label">CPI</span>
+				{#key Math.round(cpi * 10)}
+					<span class="value mono bump" data-testid="hud-cpi">{percent(cpi)}</span>
+				{/key}
+			</button>
+			<button
+				class="stat"
+				data-testid="hud-credibility-help"
+				onclick={() => onhelp('credibility')}
+			>
+				<span class="label">Credibility</span>
+				{#key Math.round(world.credibility)}
+					<span class="value mono bump" data-testid="hud-credibility"
+						>{Math.round(world.credibility)}</span
+					>
+				{/key}
+			</button>
+			<div class="stat day">
+				<span class="label">Day</span>
+				<span class="value mono" data-testid="hud-day">{world.day}</span>
+			</div>
+		</div>
+
+		<div class="speeds" role="group" aria-label="Speed">
+			{#each speeds as option (option)}
+				<button
+					type="button"
+					data-testid={`speed-${option}`}
+					aria-pressed={speed === option}
+					aria-label={option === 0 ? 'Pause' : `${option} times speed`}
+					onclick={() => onset(option)}
 				>
-			{/key}
-		</button>
-		<div class="stat day">
-			<span class="label">Day</span>
-			<span class="value mono" data-testid="hud-day">{world.day}</span>
+					{option === 0 ? '❚❚' : `${option}×`}
+				</button>
+			{/each}
 		</div>
 	</div>
 
-	<div class="speeds" role="group" aria-label="Speed">
-		{#each speeds as option (option)}
-			<button
-				type="button"
-				data-testid={`speed-${option}`}
-				aria-pressed={speed === option}
-				aria-label={option === 0 ? 'Pause' : `${option} times speed`}
-				onclick={() => onset(option)}
-			>
-				{option === 0 ? '❚❚' : `${option}×`}
-			</button>
-		{/each}
+	<div class="money" data-testid="hud-money">
+		<span class="mlabel">Treasury</span>
+		<b class="mvalue mono" data-testid="hud-treasury">{billions(world.money)}</b>
+		<span class="dot">·</span>
+		<span class="mlabel">Income</span>
+		<b class="mvalue mono credit" data-testid="hud-income">+{billions(income)}/day</b>
 	</div>
 </header>
 
@@ -66,8 +77,8 @@
 		right: 0;
 		z-index: 10;
 		display: flex;
-		align-items: center;
-		gap: 0.5rem;
+		flex-direction: column;
+		gap: 0.15rem;
 		padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem;
 		background: rgba(13, 17, 23, 0.92);
 		border-bottom: 1px solid #232a33;
@@ -80,6 +91,42 @@
 		align-items: baseline;
 		min-width: 0;
 		flex: 1;
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+	}
+
+	.money {
+		position: static;
+		display: flex;
+		align-items: baseline;
+		gap: 0.3rem;
+		white-space: nowrap;
+	}
+
+	.mlabel {
+		font-size: 0.5rem;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--ink-dim);
+	}
+
+	.mvalue {
+		font-size: 0.68rem;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.mvalue.credit {
+		color: var(--credit);
+	}
+
+	.dot {
+		color: #3d4a5a;
 	}
 
 	.stat {
