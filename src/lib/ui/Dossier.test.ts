@@ -23,11 +23,11 @@ describe('Dossier', () => {
 	it('shows both inflation numbers', () => {
 		render(Dossier, {
 			row,
-			state: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0.6 }),
-			onpush: () => {},
+			country: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0.6 }),
+			onpush: () => true,
 			onclose: () => {},
-			oncapture: () => {},
-			onability: () => {},
+			oncapture: () => true,
+			onability: () => true,
 			credibility: 100,
 			lost: false,
 			sheet: 'half' as const,
@@ -42,11 +42,11 @@ describe('Dossier', () => {
 	it('shows the dread number in months, and hides it when there is no rate', () => {
 		render(Dossier, {
 			row,
-			state: fixture({ collapseInDays: 90 }),
-			onpush: () => {},
+			country: fixture({ collapseInDays: 90 }),
+			onpush: () => true,
 			onclose: () => {},
-			oncapture: () => {},
-			onability: () => {},
+			oncapture: () => true,
+			onability: () => true,
 			credibility: 100,
 			lost: false,
 			sheet: 'half' as const,
@@ -57,8 +57,8 @@ describe('Dossier', () => {
 	});
 
 	it('reports the amount a push button was given', async () => {
-		const onpush = vi.fn();
-		render(Dossier, { row, state: fixture(), onpush, onclose: () => {}, oncapture: () => {}, onability: () => {}, credibility: 100, lost: false, sheet: 'half' as const, onSheet: () => {}, money: 100 });
+		const onpush = vi.fn(() => true);
+		render(Dossier, { row, country: fixture(), onpush, onclose: () => {}, oncapture: () => true, onability: () => true, credibility: 100, lost: false, sheet: 'half' as const, onSheet: () => {}, money: 100 });
 		await userEvent.click(screen.getByTestId('push-5'));
 		expect(onpush).toHaveBeenCalledWith(5);
 	});
@@ -66,11 +66,11 @@ describe('Dossier', () => {
 	it('hides the true number until the statistics office is captured', () => {
 		render(Dossier, {
 			row,
-			state: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0 }),
-			onpush: () => {},
+			country: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0 }),
+			onpush: () => true,
 			onclose: () => {},
-			oncapture: () => {},
-			onability: () => {},
+			oncapture: () => true,
+			onability: () => true,
 			credibility: 100,
 			lost: false,
 			sheet: 'half' as const,
@@ -82,14 +82,14 @@ describe('Dossier', () => {
 	});
 
 	it('offers capture and abilities, and disables the unaffordable ones', () => {
-		const oncapture = vi.fn();
+		const oncapture = vi.fn(() => true);
 		render(Dossier, {
 			row,
-			state: fixture(),
-			onpush: () => {},
+			country: fixture(),
+			onpush: () => true,
 			onclose: () => {},
 			oncapture,
-			onability: () => {},
+			onability: () => true,
 			credibility: 2,
 			lost: false,
 			sheet: 'half' as const,
@@ -106,11 +106,11 @@ describe('Dossier', () => {
 	it('shows an abandoned currency as unusable', () => {
 		render(Dossier, {
 			row,
-			state: fixture(),
-			onpush: () => {},
+			country: fixture(),
+			onpush: () => true,
 			onclose: () => {},
-			oncapture: () => {},
-			onability: () => {},
+			oncapture: () => true,
+			onability: () => true,
 			credibility: 100,
 			lost: true,
 			sheet: 'half' as const,
@@ -124,11 +124,11 @@ describe('Dossier', () => {
 	it('disables a push the treasury cannot afford', () => {
 		render(Dossier, {
 			row,
-			state: fixture(),
-			onpush: () => {},
+			country: fixture(),
+			onpush: () => true,
 			onclose: () => {},
-			oncapture: () => {},
-			onability: () => {},
+			oncapture: () => true,
+			onability: () => true,
 			credibility: 100,
 			lost: false,
 			sheet: 'half' as const,
@@ -142,11 +142,11 @@ describe('Dossier', () => {
 	it('disables pushing into a country that has already fallen', () => {
 		render(Dossier, {
 			row,
-			state: fixture({ phase: 'fallen' }),
-			onpush: () => {},
+			country: fixture({ phase: 'fallen' }),
+			onpush: () => true,
 			onclose: () => {},
-			oncapture: () => {},
-			onability: () => {},
+			oncapture: () => true,
+			onability: () => true,
 			credibility: 100,
 			lost: false,
 			sheet: 'half' as const,

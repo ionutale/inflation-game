@@ -447,10 +447,10 @@
 {#if selectedRow && game.world.countries[selectedRow.name]}
 	<Dossier
 		row={selectedRow}
-		state={game.world.countries[selectedRow.name]}
-		onpush={(amount) => selected && game.push(selected, amount)}
-		oncapture={(level) => selected && game.capture(selected, level)}
-		onability={(name) => selected && game.ability(name, selected)}
+		country={game.world.countries[selectedRow.name]}
+		onpush={(amount) => (selected ? game.push(selected, amount) : false)}
+		oncapture={(level) => (selected ? game.capture(selected, level) : false)}
+		onability={(name) => (selected ? game.ability(name, selected) : false)}
 		money={game.availableMoney}
 		credibility={game.world.credibility}
 		lost={Boolean(selected && game.world.lost[selected])}

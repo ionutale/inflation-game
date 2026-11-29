@@ -4,6 +4,7 @@ import { COUNTRIES } from '../game/content/countries';
 import { statsFor } from '../game/content/stats';
 import { CAPTURE_COST, canCapture } from '../game/capture';
 import { canEvolve } from '../game/evolutions';
+import { canUseAbility } from '../game/abilities';
 import { canPush } from '../game/money';
 import { buildTradeLinks, type TradeLinks } from '../game/trade';
 import type { AbilityName, CaptureLevel, Command, CountryId, WorldState } from '../game/types';
@@ -106,28 +107,34 @@ export class GameStore {
 	 * the command is processed, so affordability here has to account for pushes
 	 * already queued in this same pause.
 	 */
-	push(country: CountryId, amount: number): void {
+	/** Returns false when the action was refused, so the UI can say why. */
+	push(country: CountryId, amount: number): boolean {
 		const probe: WorldState = { ...this.world, money: this.availableMoney };
-		if (!canPush(probe, country, amount)) return;
+		if (!canPush(probe, country, amount)) return false;
 		this.queue.push({ day: this.world.day, kind: 'push', country, amount });
+		return true;
 	}
 
 	/** Queues a capture. Illegal or unaffordable captures are dropped, not charged. */
-	capture(country: CountryId, level: CaptureLevel): void {
+	capture(country: CountryId, level: CaptureLevel): boolean {
 		const probe: WorldState = { ...this.world, money: this.availableMoney };
-		if (!canCapture(probe, country, level)) return;
+		if (!canCapture(probe, country, level)) return false;
 		this.queue.push({ day: this.world.day, kind: 'capture', country, level });
+		return true;
 	}
 
 	/** Queues an evolution. Insight is charged by `advance`. */
-	evolve(id: string): void {
-		if (!canEvolve(this.world, id)) return;
+	evolve(id: string): boolean {
+		if (!canEvolve(this.world, id)) return false;
 		this.queue.push({ day: this.world.day, kind: 'evolve', node: id });
+		return true;
 	}
 
 	/** Queues an ability, which costs credibility rather than money. */
-	ability(name: AbilityName, country: CountryId): void {
+	ability(name: AbilityName, country: CountryId): boolean {
+		if (!canUseAbility(this.world, name, country)) return false;
 		this.queue.push({ day: this.world.day, kind: 'ability', ability: name, country });
+		return true;
 	}
 
 	/** Consumes real elapsed time. Public so the rule is testable without rAF. */

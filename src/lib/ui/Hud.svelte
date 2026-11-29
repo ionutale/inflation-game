@@ -21,7 +21,9 @@
 	<div class="stats">
 		<button class="stat" data-testid="hud-cpi-help" onclick={() => onhelp('cpi')}>
 			<span class="label">CPI</span>
-			<span class="value mono" data-testid="hud-cpi">{percent(cpi)}</span>
+			{#key Math.round(cpi * 10)}
+				<span class="value mono bump" data-testid="hud-cpi">{percent(cpi)}</span>
+			{/key}
 		</button>
 		<button
 			class="stat"
@@ -29,7 +31,11 @@
 			onclick={() => onhelp('credibility')}
 		>
 			<span class="label">Credibility</span>
-			<span class="value mono" data-testid="hud-credibility">{Math.round(world.credibility)}</span>
+			{#key Math.round(world.credibility)}
+				<span class="value mono bump" data-testid="hud-credibility"
+					>{Math.round(world.credibility)}</span
+				>
+			{/key}
 		</button>
 		<div class="stat day">
 			<span class="label">Day</span>
@@ -94,6 +100,18 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--ink-dim);
+	}
+
+	.bump {
+		display: inline-block;
+		animation: bump 0.3s ease-out;
+	}
+
+	@keyframes bump {
+		from {
+			transform: translateY(-2px);
+			color: var(--ember-soft);
+		}
 	}
 
 	.value {

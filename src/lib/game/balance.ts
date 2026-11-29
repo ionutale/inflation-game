@@ -42,6 +42,12 @@ export const INDEXATION_GROWTH = 0.0008;
 /** Percent per day that prices drift up even with no money printing. */
 export const PRICE_DRIFT = 0.12;
 
+/** Where prices settle when nobody is printing. */
+export const CALM_ANCHOR = 2.5;
+
+/** Share of the gap to the anchor closed each day once printing stops. */
+export const CALM_COOLING = 0.03;
+
 /** Indexation lost per day while inflation is under control. */
 export const INDEXATION_DECAY = 0.0002;
 

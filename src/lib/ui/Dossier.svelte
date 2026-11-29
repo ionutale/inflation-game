@@ -6,8 +6,8 @@
 
 	interface Props {
 		row: CountryRow;
-		state: CountryState;
-		onpush: (amount: number) => void;
+		country: CountryState;
+		onpush: (amount: number) => boolean;
 		onclose: () => void;
 		/** Spendable treasury, so an unaffordable push is visibly disabled. */
 		money: number;
@@ -15,11 +15,11 @@
 		lost: boolean;
 		sheet: SheetState;
 		onSheet: (next: SheetState) => void;
-		oncapture: (level: 'governor' | 'statistics' | 'auditor') => void;
-		onability: (name: 'deniability' | 'blame' | 'reform') => void;
+		oncapture: (level: 'governor' | 'statistics' | 'auditor') => boolean;
+		onability: (name: 'deniability' | 'blame' | 'reform') => boolean;
 	}
 
-	let { row, state, onpush, onclose, money, credibility, lost, sheet, onSheet, oncapture, onability }: Props =
+	let { row, country, onpush, onclose, money, credibility, lost, sheet, onSheet, oncapture, onability }: Props =
 		$props();
 
 	const CAPTURES = [
@@ -34,11 +34,26 @@
 		{ name: 'reform', label: 'Reform', credibility: 6 }
 	] as const;
 
-	const dead = $derived(state.phase === 'default' || state.phase === 'fallen');
+	const dead = $derived(country.phase === 'default' || country.phase === 'fallen');
 	// The true number is only yours to see once you have captured the statistics.
-	const audited = $derived(state.capture > 0);
+	const audited = $derived(country.capture > 0);
 	const pushes = [1, 5] as const;
 	let startY = 0;
+	let note = $state<{ text: string; ok: boolean } | null>(null);
+	let noteTimer: number | undefined;
+
+	/**
+	 * Every press answers. An accepted action confirms what it did; a refused one
+	 * says why — silence is what makes a working button feel broken.
+	 */
+	function act(run: () => boolean, okText: string, failText: string): boolean {
+		const ok = run();
+		note = { text: ok ? okText : failText, ok };
+		navigator.vibrate?.(ok ? 8 : 18);
+		clearTimeout(noteTimer);
+		noteTimer = window.setTimeout(() => (note = null), 1800);
+		return ok;
+	}
 
 	function bar(value: number): string {
 		return value.toFixed(2);
@@ -72,7 +87,7 @@
 	<div class="head">
 		<div>
 			<h2 data-testid="dossier-name">{row.name}</h2>
-			<p class="phase" data-testid="dossier-phase">{state.phase}</p>
+			<p class="phase" data-testid="dossier-phase">{country.phase}</p>
 		</div>
 		<button class="close" data-testid="dossier-close" aria-label="Close country dossier" onclick={onclose}>
 			✕
@@ -82,17 +97,25 @@
 	<div class="prices">
 		<div class="kv">
 			<span>published</span>
-			<b class="mono" data-testid="dossier-perceived">{percent(state.perceivedInflation)}</b>
+			{#key country.perceivedInflation}
+				<b class="mono bump" data-testid="dossier-perceived"
+					>{percent(country.perceivedInflation)}</b
+				>
+			{/key}
 		</div>
 		<div class="kv">
 			<span>actual</span>
-			<b class="mono ember" data-testid="dossier-true"
-				>{audited ? percent(state.trueInflation) : 'not measured'}</b
-			>
+			{#key audited ? country.trueInflation : 'hidden'}
+				<b class="mono ember bump" data-testid="dossier-true"
+					>{audited ? percent(country.trueInflation) : 'not measured'}</b
+				>
+			{/key}
 		</div>
 		<div class="kv">
 			<span>reserves</span>
-			<b class="mono">{state.reserves.toFixed(1)} mo</b>
+			{#key country.reserves}
+			<b class="mono bump">{country.reserves.toFixed(1)} mo</b>
+		{/key}
 		</div>
 		<div class="kv">
 			<span>treasury</span>
@@ -103,21 +126,25 @@
 	<div class="section">Institutions</div>
 	<div class="kv">
 		<span>central bank</span>
-		<b class="mono">{bar(state.cbIndependence)}</b>
+		<b class="mono">{bar(country.cbIndependence)}</b>
 	</div>
 	<div class="kv">
 		<span>press</span>
-		<b class="mono">{bar(state.pressFreedom)}</b>
+		<b class="mono">{bar(country.pressFreedom)}</b>
 	</div>
 	<div class="kv">
 		<span>corruption</span>
-		<b class="mono">{bar(state.corruption)}</b>
+		<b class="mono">{bar(country.corruption)}</b>
 	</div>
 
 	<div class="collapse" data-testid="dossier-collapse">
 		<span>{lost ? 'currency abandoned' : dead ? 'defaulted' : 'collapses in'}</span>
-		<b class="mono">{dead ? '—' : duration(state.collapseInDays)}</b>
+		<b class="mono">{dead ? '—' : duration(country.collapseInDays)}</b>
 	</div>
+
+	{#if note}
+		<p class="toast" class:bad={!note.ok} data-testid="dossier-note" role="status">{note.text}</p>
+	{/if}
 
 	<div class="section">Institutions, for sale</div>
 	<div class="actions">
@@ -125,8 +152,14 @@
 			<button
 				class="buy"
 				data-testid={`capture-${option.level}`}
-				disabled={dead || lost || money < option.money || state.capture + option.capture > 1}
-				onclick={() => oncapture(option.level)}
+				disabled={dead || lost || money < option.money || country.capture + option.capture > 1}
+				onclick={() => {
+					act(
+						() => oncapture(option.level),
+						`${option.label}: capture +${Math.round(option.capture * 100)}`,
+						'Too expensive, or that institution is already yours'
+					);
+				}}
 			>
 				{option.label} ${option.money}B
 			</button>
@@ -140,7 +173,13 @@
 				class="buy"
 				data-testid={`ability-${option.name}`}
 				disabled={dead || lost || credibility < option.credibility}
-				onclick={() => onability(option.name)}
+				onclick={() => {
+					act(
+						() => onability(option.name),
+						`${option.label} used`,
+						'Not enough credibility for that'
+					);
+				}}
 			>
 				{option.label}
 			</button>
@@ -154,7 +193,13 @@
 				class="push"
 				data-testid={`push-${amount}`}
 				disabled={dead || lost || amount > money}
-				onclick={() => onpush(amount)}
+				onclick={() => {
+					act(
+						() => onpush(amount),
+						`Printed $${amount}B into ${row.name}`,
+						'The treasury cannot cover that'
+					);
+				}}
 			>
 				Push ${amount}B
 			</button>
@@ -273,6 +318,46 @@
 		display: flex;
 		gap: 0.5rem;
 		margin-top: 0.7rem;
+	}
+
+	.bump {
+		display: inline-block;
+		animation: bump 0.32s ease-out;
+	}
+
+	@keyframes bump {
+		from {
+			transform: translateY(-3px) scale(1.06);
+			color: var(--ember-soft);
+		}
+	}
+
+	.toast {
+		margin: 0.7rem 0 0;
+		padding: 0.4rem 0.6rem;
+		border-radius: 6px;
+		background: rgba(77, 155, 107, 0.16);
+		border: 1px solid rgba(77, 155, 107, 0.5);
+		color: var(--credit);
+		font-size: 0.7rem;
+		animation: pop 0.18s ease-out;
+	}
+
+	.toast.bad {
+		background: rgba(201, 102, 58, 0.16);
+		border-color: rgba(201, 102, 58, 0.55);
+		color: var(--ember-soft);
+	}
+
+	@keyframes pop {
+		from {
+			transform: translateY(4px);
+			opacity: 0;
+		}
+	}
+
+	button:active {
+		transform: scale(0.96);
 	}
 
 	.buy {

@@ -1,4 +1,6 @@
 import {
+	CALM_ANCHOR,
+	CALM_COOLING,
 	INDEXATION_DECAY,
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
@@ -36,16 +38,21 @@ export function tickCountry(
 ): CountryState {
 	const share = Math.max(gdpShare, 0.0005);
 
+	// Nothing fails on its own. While nobody is printing into this economy the
+	// central bank wins: prices converge back to target and the spiral unwinds.
+	// Only the player's money, or its lingering effect, can outrun that.
+	const active = state.day < c.pushedUntil || pushed > 0;
+
 	const spiral = c.wageIndexation * (1 + mods.indexation) * c.trueInflation * INDEXATION_FEEDBACK;
 	const printed = pushed > 0 ? (pushed * PUSH_TO_INFLATION * (1 + mods.push)) / (share * 100) : 0;
 	// Both forces are proportional to the inflation rate, so the country's fate is
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
 	const stabiliser = c.cbIndependence * c.perceivedInflation * STABILISE;
-	const trueInflation = Math.max(
-		0,
-		c.trueInflation + spiral + printed - stabiliser + PRICE_DRIFT
-	);
+
+	const trueInflation = !active
+		? Math.max(0, CALM_ANCHOR + (c.trueInflation - CALM_ANCHOR) * (1 - CALM_COOLING))
+		: Math.max(0, c.trueInflation + spiral + printed - stabiliser + PRICE_DRIFT);
 
 	// Captured statistics offices and pliant press hide the truth; a free press
 	// and an independent statistics agency do not.
@@ -76,7 +83,6 @@ export function tickCountry(
 	// Indexation is written into contracts only while someone is still printing.
 	// Without the player's money the spiral loses its engine and prices settle,
 	// which is what stops a passive run from destroying the world by itself.
-	const active = state.day < c.pushedUntil;
 	const wageIndexation = clamp(
 		c.wageIndexation +
 			(active && trueInflation > 20 ? INDEXATION_GROWTH * (trueInflation / 100) : 0) -
