@@ -50,6 +50,18 @@
 
 	const dead = $derived(country.phase === 'default' || country.phase === 'fallen');
 
+	/** The whole road, so the player can see where this country is and what is next. */
+	const LADDER = [
+		{ phase: 'calm', note: 'prices behave' },
+		{ phase: 'warming', note: 'wages start chasing' },
+		{ phase: 'acute', note: 'indexation sets in' },
+		{ phase: 'run', note: 'capital flees' },
+		{ phase: 'default', note: 'it cannot pay' },
+		{ phase: 'fallen', note: 'currency abandoned' }
+	] as const;
+
+	const rung = $derived(Math.max(0, LADDER.findIndex((step) => step.phase === country.phase)));
+
 	/** How much of the truth the world is not being told. */
 	const hidden = $derived(
 		country.trueInflation > 0.01
@@ -155,6 +167,31 @@
 	{#if note}
 		<p class="toast" class:bad={!note.ok} data-testid="dossier-note" role="status">{note.text}</p>
 	{/if}
+
+	<!-- Where this country is on the only road it can travel. -->
+	<ol class="ladder" data-testid="phase-ladder" aria-label="Country phase">
+		{#each LADDER as step, index (step.phase)}
+			<li
+				class:passed={index < rung}
+				class:now={index === rung && !lost}
+				class:gone={lost && index === rung}
+				data-testid={`phase-${step.phase}`}
+				aria-current={index === rung ? 'step' : undefined}
+			>
+				<span class="node"></span>
+				<span class="pname">{step.phase}</span>
+			</li>
+		{/each}
+	</ol>
+	<p class="ladder-note" data-testid="phase-next">
+		{#if lost}
+			This currency is gone. It cannot be inflated again.
+		{:else if rung >= LADDER.length - 1}
+			Nothing left to take. It has already fallen.
+		{:else}
+			Next: <b>{LADDER[rung + 1].phase}</b> — {LADDER[rung + 1].note}.
+		{/if}
+	</p>
 
 	<!-- The two inflation numbers, side by side, with the lie between them. -->
 	<section class="truth">
@@ -360,8 +397,80 @@
 		color: var(--ink-dim);
 	}
 
+	.ladder {
+		display: flex;
+		justify-content: space-between;
+		gap: 2px;
+		margin: 0.55rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ladder li {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 3px;
+		min-width: 0;
+	}
+
+	.node {
+		position: relative;
+		width: 100%;
+		height: 3px;
+		border-radius: 2px;
+		background: #232a33;
+		transition: background 0.3s ease;
+	}
+
+	.ladder li.passed .node {
+		background: #7a3320;
+	}
+
+	.ladder li.now .node {
+		background: var(--ember);
+		box-shadow: 0 0 0 1px var(--ember-soft);
+	}
+
+	.ladder li.gone .node {
+		background: #636366;
+	}
+
+	.pname {
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.45rem;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		color: #4b5763;
+		white-space: nowrap;
+	}
+
+	.ladder li.passed .pname {
+		color: #8a5a44;
+	}
+
+	.ladder li.now .pname {
+		color: var(--ember-soft);
+	}
+
+	.ladder li.gone .pname {
+		color: #8e8e93;
+	}
+
+	.ladder-note {
+		margin: 0.3rem 0 0;
+		font-size: 0.62rem;
+		color: var(--ink-dim);
+	}
+
+	.ladder-note b {
+		color: var(--ember-soft);
+		font-weight: 600;
+	}
+
 	.truth {
-		margin-top: 0.4rem;
+		margin-top: 0.5rem;
 	}
 
 	.pair {

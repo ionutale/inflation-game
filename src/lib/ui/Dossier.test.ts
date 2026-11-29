@@ -57,6 +57,20 @@ describe('Dossier', () => {
 		expect(screen.getByText(/countries that are already inflating/i)).toBeInTheDocument();
 	});
 
+	it('shows the whole road and where the country is on it', () => {
+		setup({ phase: 'acute' });
+		const ladder = screen.getByTestId('phase-ladder');
+		expect(ladder.querySelectorAll('li')).toHaveLength(6);
+		expect(screen.getByTestId('phase-acute')).toHaveAttribute('aria-current', 'step');
+		expect(screen.getByTestId('phase-calm')).not.toHaveAttribute('aria-current');
+		expect(screen.getByTestId('phase-next')).toHaveTextContent('run');
+	});
+
+	it('says there is nothing left once a country has fallen', () => {
+		setup({ phase: 'fallen' });
+		expect(screen.getByTestId('phase-next')).toHaveTextContent('Nothing left');
+	});
+
 	it('turns each institution into a word, not just a number', () => {
 		setup({ cbIndependence: 0.2, pressFreedom: 0.9 });
 		expect(screen.getByTestId('inst-central-bank')).toHaveTextContent('captured');
