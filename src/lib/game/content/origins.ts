@@ -12,7 +12,7 @@ export const ORIGINS: readonly Origin[] = [
 		id: 'stimulus',
 		name: 'Pandemic stimulus',
 		blurb: 'The money arrived before the goods did. You start solvent and trusted.',
-		modifiers: { money: 20, credibility: 5 }
+		modifiers: { money: 20, credibility: 8 }
 	},
 	{
 		id: 'energy',

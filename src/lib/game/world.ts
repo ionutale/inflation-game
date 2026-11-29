@@ -5,7 +5,7 @@ import { phaseFor } from './phases';
 import type { TradeLinks } from './trade';
 
 const STARTING_MONEY = 5;
-const STARTING_CREDIBILITY = 100;
+const STARTING_CREDIBILITY = 92;
 
 function pressureFor(stats: CountryStats): number {
 	const fromInflation = stats.startingInflation * 0.004;

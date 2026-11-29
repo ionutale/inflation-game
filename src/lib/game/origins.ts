@@ -21,7 +21,7 @@ export function startWorld(options: {
 	const world = worldFromContent({ seed: options.seed, links: options.links });
 
 	world.money += origin.modifiers.money ?? 0;
-	world.credibility += origin.modifiers.credibility ?? 0;
+	world.credibility = Math.min(100, world.credibility + (origin.modifiers.credibility ?? 0));
 
 	if (origin.id === 'emerging') {
 		for (const country of Object.values(world.countries)) {
