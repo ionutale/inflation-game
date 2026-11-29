@@ -33,7 +33,7 @@ test('insight buys nodes and the node shows as owned', async ({ page }) => {
 
 	await page.evaluate(() => window.__print!.evolve('deficit-spending'));
 	await page.evaluate(() => window.__print!.advanceSeconds(1));
-	await page.getByTestId('open-evolution').click();
+	await page.getByTestId('dossier-evolve').click();
 	await expect(page.getByTestId('node-deficit-spending-cost')).toHaveText('✓');
 });
 
@@ -41,7 +41,7 @@ test('the evolution button is reachable while a country is open', async ({ page 
 	await ready(page);
 	await page.evaluate(() => window.__print!.select('Argentina'));
 	await expect(page.getByTestId('dossier')).toBeVisible();
-	await page.getByTestId('open-evolution').click();
+	await page.getByTestId('dossier-evolve').click();
 	await expect(page.getByTestId('evolution')).toBeVisible();
 });
 

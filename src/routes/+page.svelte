@@ -56,7 +56,6 @@
 	let showNews = $state(false);
 	let lastTap: { at: number; x: number; y: number } | null = null;
 	let showTour = $state(false);
-	let sheet = $state<'peek' | 'half' | 'full'>('half');
 	let help = $state<'cpi' | 'credibility' | null>(null);
 	let settings = $state<Settings>(loadSettings());
 	let showSettings = $state(false);
@@ -568,12 +567,11 @@
 		income={game.incomePerDay}
 		credibility={game.world.credibility}
 		lost={Boolean(selected && game.world.lost[selected])}
-		sheet={sheet}
-		onSheet={(next) => (sheet = next)}
 		onclose={() => {
 			selected = null;
 			draw();
 		}}
+		onevolve={() => (showEvolution = true)}
 	/>
 {/if}
 

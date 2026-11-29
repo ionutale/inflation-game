@@ -8,10 +8,8 @@ test('tap a country, then tap the ocean', async ({ page }) => {
 	await page.touchscreen.tap(brazil.x, brazil.y);
 	await expect(page.getByTestId('dossier-name')).toHaveText('Brazil');
 
-	// At 1× zoom the globe is a 288px circle in the middle, so this corner is
-	// outside it and therefore ocean no matter which hemisphere is facing us.
-	await page.evaluate(() => window.__print!.zoomTo(1));
-	await page.touchscreen.tap(10, 200);
+	// The dossier is a full view now: closing it returns you to the map.
+	await page.getByTestId('dossier-close').click();
 	await expect(page.getByTestId('dossier')).toHaveCount(0);
 });
 

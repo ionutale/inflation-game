@@ -25,14 +25,13 @@ function setup(over: Partial<CountryState> = {}, extra: Record<string, unknown> 
 		country: fixture(over),
 		onpush: () => true,
 		onclose: () => {},
+		onevolve: () => {},
 		oncapture: () => true,
 		onability: () => true,
 		money: 100,
 		income: 12.4,
 		credibility: 80,
 		lost: false,
-		sheet: 'half' as const,
-		onSheet: () => {},
 		...extra
 	});
 }

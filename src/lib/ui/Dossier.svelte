@@ -2,7 +2,6 @@
 	import { billions, duration, percent } from '../format';
 	import type { CountryRow } from '../game/content/countries';
 	import type { CountryState } from '../game/types';
-	import { SHEET_HEIGHT, nextSheet, type SheetState } from './sheet';
 	import { phaseProgress } from '../game/phases';
 	import { sfx } from '../audio/sound';
 	import { buzz } from '../haptics';
@@ -12,14 +11,14 @@
 		country: CountryState;
 		onpush: (amount: number) => boolean;
 		onclose: () => void;
+		/** Global actions stay reachable from the full view. */
+		onevolve: () => void;
 		/** Spendable treasury, net of pushes already queued. */
 		money: number;
 		/** Billions the treasury gains each day at the current state. */
 		income: number;
 		credibility: number;
 		lost: boolean;
-		sheet: SheetState;
-		onSheet: (next: SheetState) => void;
 		oncapture: (level: 'governor' | 'statistics' | 'auditor') => boolean;
 		onability: (name: 'deniability' | 'blame' | 'reform') => boolean;
 	}
@@ -29,12 +28,11 @@
 		country,
 		onpush,
 		onclose,
+		onevolve,
 		money,
 		income,
 		credibility,
 		lost,
-		sheet,
-		onSheet,
 		oncapture,
 		onability
 	}: Props = $props();
@@ -127,7 +125,6 @@
 	let note = $state<{ text: string; ok: boolean } | null>(null);
 	let flashId = $state<string | null>(null);
 	let noteTimer: number | undefined;
-	let startY = 0;
 
 	/**
 	 * Every press answers. An accepted action confirms what it did; a refused one
@@ -162,37 +159,26 @@
 	tabindex="-1"
 	aria-modal="true"
 	aria-label="Country dossier"
-	style:max-height={SHEET_HEIGHT[sheet]}
 	onkeydown={(event) => event.key === 'Escape' && onclose()}
 >
-	<div
-		class="grab"
-		data-testid="sheet-handle"
-		role="button"
-		tabindex="0"
-		aria-label="Resize country dossier"
-		onpointerdown={(event) => {
-			startY = event.clientY;
-		}}
-		onpointerup={(event) => {
-			onSheet(nextSheet(sheet, event.clientY - startY));
-		}}
-	></div>
-
 	<header class="head">
 		<div>
 			<h2 data-testid="dossier-name">{row.name}</h2>
 			<p class="phase" data-testid="dossier-phase">{lost ? 'currency abandoned' : country.phase}</p>
 		</div>
-		<button class="close" data-testid="dossier-close" aria-label="Close country dossier" onclick={onclose}>
-			✕
-		</button>
+		<div class="head-actions">
+			<button class="evolve" data-testid="dossier-evolve" onclick={onevolve}>EVOLVE</button>
+			<button class="close" data-testid="dossier-close" aria-label="Close country dossier" onclick={onclose}>
+				✕
+			</button>
+		</div>
 	</header>
 
 	{#if note}
 		<p class="toast" class:bad={!note.ok} data-testid="dossier-note" role="status">{note.text}</p>
 	{/if}
 
+	<div class="body">
 	<!-- Where this country is on the only road it can travel. -->
 	<div class="phase" data-testid="phase-ladder" aria-label="Country phase">
 		<div class="track" aria-hidden="true">
@@ -352,7 +338,10 @@
 		</div>
 	</section>
 
-	<p class="hint pushes-hint">Bigger economies need bigger pushes — the stake is sized to the country.</p>
+	</div>
+
+	<div class="footer">
+		<p class="hint pushes-hint">Bigger economies need bigger pushes — the stake is sized to the country.</p>
 	<div class="grid pushes">
 		{#each stakes as amount, index (amount)}
 			<button
@@ -374,30 +363,37 @@
 			</button>
 		{/each}
 	</div>
+	</div>
 </div>
 
 <style>
 	.dossier {
 		position: fixed;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		z-index: 9;
-		padding: 0.25rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
-		background: rgba(15, 20, 26, 0.98);
-		border-top: 1px solid #2d3742;
-		border-radius: 16px 16px 0 0;
-		box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.55);
+		inset: 0;
+		z-index: 18;
+		display: flex;
+		flex-direction: column;
+		background: #0f141a;
 		font-family: 'Inter', system-ui, sans-serif;
-		overflow-y: auto;
+		overflow: hidden;
 	}
 
-	.grab {
-		width: 36px;
-		height: 4px;
-		border-radius: 2px;
-		background: #33404e;
-		margin: 0.4rem auto 0.5rem;
+	.head {
+		padding: calc(0.9rem + env(safe-area-inset-top)) 1rem 0.5rem;
+		border-bottom: 1px solid #1b232c;
+	}
+
+	.body {
+		flex: 1;
+		overflow-y: auto;
+		padding: 0.6rem 1rem 1rem;
+	}
+
+	.footer {
+		flex-shrink: 0;
+		padding: 0.6rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+		border-top: 1px solid #1b232c;
+		background: #0d1218;
 	}
 
 	.head {
@@ -420,6 +416,24 @@
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		color: var(--ember-soft);
+	}
+
+	.head-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.evolve {
+		min-height: 44px;
+		padding: 0 0.7rem;
+		border: 1px solid var(--ember);
+		border-radius: 8px;
+		background: rgba(201, 102, 58, 0.14);
+		color: var(--ember-soft);
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.62rem;
+		letter-spacing: 0.1em;
 	}
 
 	.close {
@@ -759,7 +773,7 @@
 
 	.pushes {
 		grid-template-columns: 1fr 1fr;
-		margin-top: 0.4rem;
+		margin-top: 0.35rem;
 	}
 
 	.pushes-hint {
@@ -787,10 +801,8 @@
 	}
 
 	.toast {
-		position: sticky;
-		top: 0;
-		z-index: 5;
-		margin: 0.4rem 0 0;
+		position: static;
+		margin: 0.5rem 1rem 0;
 		padding: 0.4rem 0.6rem;
 		border-radius: 6px;
 		background: #122419;
