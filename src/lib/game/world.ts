@@ -43,6 +43,7 @@ export function createWorld(options: {
 			gdpWeight: s.gdpWeight,
 			controls: false,
 			imfUntil: 0,
+			pushedUntil: 0,
 			daysInPhase: 0,
 			externalPressure: 0
 		};

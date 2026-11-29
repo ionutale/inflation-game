@@ -55,6 +55,7 @@ export function advance(
 				if (!canPush(current, command.country, command.amount)) continue;
 				current.money -= command.amount;
 				current.lastActionDay = current.day;
+				current.countries[command.country].pushedUntil = current.day + 120;
 				pushes.set(command.country, (pushes.get(command.country) ?? 0) + command.amount);
 				continue;
 			}

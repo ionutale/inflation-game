@@ -23,7 +23,7 @@ function sampleWorld() {
 
 describe('Hud', () => {
 	it('shows the world numbers', () => {
-		render(Hud, { world: sampleWorld(), speed: 1, onset: () => {} });
+		render(Hud, { world: sampleWorld(), speed: 1, onset: () => {}, onhelp: () => {} });
 		expect(screen.getByTestId('hud-cpi')).toHaveTextContent('6.4%');
 		expect(screen.getByTestId('hud-day')).toHaveTextContent('214');
 		expect(screen.getByTestId('hud-credibility')).toHaveTextContent('38');
@@ -31,13 +31,22 @@ describe('Hud', () => {
 
 	it('changes speed when a control is pressed', async () => {
 		const onset = vi.fn();
-		render(Hud, { world: sampleWorld(), speed: 1, onset });
+		render(Hud, { world: sampleWorld(), speed: 1, onset, onhelp: () => {} });
 		await userEvent.click(screen.getByTestId('speed-4'));
 		expect(onset).toHaveBeenCalledWith(4);
 	});
 
+	it('asks for an explanation when a stat is tapped', async () => {
+		const onhelp = vi.fn();
+		render(Hud, { world: sampleWorld(), speed: 1, onset: () => {}, onhelp });
+		await userEvent.click(screen.getByTestId('hud-cpi-help'));
+		expect(onhelp).toHaveBeenCalledWith('cpi');
+		await userEvent.click(screen.getByTestId('hud-credibility-help'));
+		expect(onhelp).toHaveBeenCalledWith('credibility');
+	});
+
 	it('marks the active speed for assistive technology', () => {
-		render(Hud, { world: sampleWorld(), speed: 2, onset: () => {} });
+		render(Hud, { world: sampleWorld(), speed: 2, onset: () => {}, onhelp: () => {} });
 		expect(screen.getByTestId('speed-2')).toHaveAttribute('aria-pressed', 'true');
 		expect(screen.getByTestId('speed-1')).toHaveAttribute('aria-pressed', 'false');
 	});

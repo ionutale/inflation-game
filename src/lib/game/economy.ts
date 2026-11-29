@@ -73,10 +73,14 @@ export function tickCountry(
 
 	// Indexation is earned: years of double-digit inflation write it into
 	// contracts, and it only unwinds slowly once prices are under control.
+	// Indexation is written into contracts only while someone is still printing.
+	// Without the player's money the spiral loses its engine and prices settle,
+	// which is what stops a passive run from destroying the world by itself.
+	const active = state.day < c.pushedUntil;
 	const wageIndexation = clamp(
 		c.wageIndexation +
-			(trueInflation > 20 ? INDEXATION_GROWTH * (trueInflation / 100) : 0) -
-			(trueInflation < 6 ? INDEXATION_DECAY : 0),
+			(active && trueInflation > 20 ? INDEXATION_GROWTH * (trueInflation / 100) : 0) -
+			(trueInflation < 20 || !active ? INDEXATION_DECAY : 0),
 		0,
 		0.95
 	);

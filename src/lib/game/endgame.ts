@@ -13,6 +13,9 @@ export const RESERVE_ISSUERS: CountryId[] = [
 
 const CRISIS = new Set<CountryPhase>(['run', 'default', 'fallen']);
 
+/** Days of complete inaction before the world stops expecting anything of you. */
+export const STAGNANT_AFTER_DAYS = 400;
+
 function inCrisis(state: WorldState, id: CountryId): boolean {
 	const country = state.countries[id];
 	return !country || CRISIS.has(country.phase);
@@ -34,6 +37,14 @@ export function updateEndgame(state: WorldState): WorldState {
 			if (country.phase === 'default' || country.phase === 'fallen') continue;
 			country.externalPressure = Math.max(country.externalPressure, 1);
 		}
+	}
+
+	// A player who never acts has not lost — the world simply gets used to them.
+	// This is deliberately checked before the Pact, so passivity cannot be
+	// mistaken for either a win or a defeat.
+	if (next.lastActionDay === 0 && next.day >= STAGNANT_AFTER_DAYS) {
+		next.outcome = 'stagnant';
+		return next;
 	}
 
 	// The Pact: a hard-money regime signed by the countries that still can.

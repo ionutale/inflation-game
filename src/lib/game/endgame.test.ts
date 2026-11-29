@@ -35,6 +35,14 @@ describe('endgame', () => {
 		expect(after.countries['Brazil'].externalPressure).toBeGreaterThanOrEqual(1);
 	});
 
+	it('stalls instead of resolving when the player never acts', () => {
+		const idle = { ...world(), day: 401, lastActionDay: 0 };
+		expect(updateEndgame(idle).outcome).toBe('stagnant');
+
+		const acted = { ...world(), day: 401, lastActionDay: 12 };
+		expect(updateEndgame(acted).outcome).toBeNull();
+	});
+
 	it('wins when no country has a living currency left', () => {
 		const state = world();
 		for (const country of Object.values(state.countries)) country.phase = 'fallen';

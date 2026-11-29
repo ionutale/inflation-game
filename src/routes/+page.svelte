@@ -26,6 +26,8 @@
 	import Start from '../lib/ui/Start.svelte';
 	import FrontPage from '../lib/ui/FrontPage.svelte';
 	import Onboarding from '../lib/ui/Onboarding.svelte';
+	import StatHelp from '../lib/ui/StatHelp.svelte';
+	import { keepAwake } from '../lib/wakelock';
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import { isDoubleTap } from '../lib/ui/tap';
 	import Ticker from '../lib/ui/Ticker.svelte';
@@ -50,6 +52,8 @@
 	let lastTap: { at: number; x: number; y: number } | null = null;
 	let showTour = $state(false);
 	let sheet = $state<'peek' | 'half' | 'full'>('half');
+	let help = $state<'cpi' | 'credibility' | null>(null);
+	let releaseWake: (() => void) | null = null;
 	const latestEvent = $derived(game.world.events.at(-1) ?? null);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
 
@@ -232,6 +236,16 @@
 		downPoint = null;
 	}
 
+	// Keep the screen on for the length of a run, and let it sleep again after.
+	$effect(() => {
+		const playing = game.started && !game.world.outcome;
+		if (playing && !releaseWake) releaseWake = keepAwake();
+		if (!playing && releaseWake) {
+			releaseWake();
+			releaseWake = null;
+		}
+	});
+
 	onMount(() => {
 		let observer: ResizeObserver | null = null;
 		let resolution: MediaQueryList | null = null;
@@ -343,7 +357,12 @@
 	});
 </script>
 
-<Hud world={game.world} speed={game.speed} onset={(speed) => game.setSpeed(speed)} />
+<Hud
+		world={game.world}
+		speed={game.speed}
+		onset={(speed) => game.setSpeed(speed)}
+		onhelp={(stat) => (help = stat)}
+	/>
 
 <main aria-label="World">
 	<canvas
@@ -385,6 +404,10 @@
 
 {#if game.world.pactDays !== null}
 	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>
+{/if}
+
+{#if help}
+	<StatHelp stat={help} onclose={() => (help = null)} />
 {/if}
 
 {#if showTour}

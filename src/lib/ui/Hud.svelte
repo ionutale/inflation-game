@@ -6,9 +6,10 @@
 		world: WorldState;
 		speed: 0 | 1 | 2 | 4;
 		onset: (speed: 0 | 1 | 2 | 4) => void;
+		onhelp: (stat: 'cpi' | 'credibility') => void;
 	}
 
-	let { world, speed, onset }: Props = $props();
+	let { world, speed, onset, onhelp }: Props = $props();
 
 	/** What the world believes is happening, weighted by output. */
 	const cpi = $derived(
@@ -23,14 +24,18 @@
 
 <header data-testid="hud" aria-label="World status">
 	<div class="stats">
-		<div class="stat">
+		<button class="stat" data-testid="hud-cpi-help" onclick={() => onhelp('cpi')}>
 			<span class="label">CPI</span>
 			<span class="value mono" data-testid="hud-cpi">{percent(cpi)}</span>
-		</div>
-		<div class="stat">
+		</button>
+		<button
+			class="stat"
+			data-testid="hud-credibility-help"
+			onclick={() => onhelp('credibility')}
+		>
 			<span class="label">Credibility</span>
 			<span class="value mono" data-testid="hud-credibility">{Math.round(world.credibility)}</span>
-		</div>
+		</button>
 		<div class="stat day">
 			<span class="label">Day</span>
 			<span class="value mono" data-testid="hud-day">{world.day}</span>
@@ -79,7 +84,14 @@
 	.stat {
 		display: flex;
 		flex-direction: column;
+		align-items: flex-start;
 		line-height: 1.1;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		text-align: left;
 	}
 
 	.label {

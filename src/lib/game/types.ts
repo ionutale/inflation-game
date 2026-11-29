@@ -37,6 +37,8 @@ export interface CountryState {
 	controls: boolean;
 	/** Day until which the IMF is watching this country, so it is not rescued twice. */
 	imfUntil: number;
+	/** Day until which the player's printing is still working through this economy. */
+	pushedUntil: number;
 }
 
 export interface PushCommand {
