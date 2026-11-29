@@ -35,6 +35,8 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	controls: false,
 	imfUntil: 0,
 	pushedUntil: 0,
+	pushBacklog: 0,
+	pushCooldownUntil: 0,
 	...over
 });
 

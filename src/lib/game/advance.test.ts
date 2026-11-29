@@ -39,6 +39,16 @@ describe('advance', () => {
 		);
 	});
 
+	it('counts what the player did, for the run report', () => {
+		const after = advance(
+			world(),
+			3,
+			[{ day: 1, kind: 'push', country: 'Argentina', amount: 2 }],
+			noLinks
+		);
+		expect(after.stats.pushes).toBe(1);
+	});
+
 	it('does not care what order commands arrive in', () => {
 		const a = advance(
 			world(),

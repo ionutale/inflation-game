@@ -16,6 +16,14 @@ describe('Ending', () => {
 		expect(screen.getByTestId('ending-title')).toHaveTextContent(title);
 	});
 
+	it('offers a modifiable run report', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.assign(navigator, { clipboard: { writeText } });
+		render(Ending, { outcome: 'lose', world: world(), onrestart: () => {} });
+		await userEvent.click(screen.getByTestId('ending-report'));
+		expect(writeText).toHaveBeenCalledWith(expect.stringContaining('day 0'));
+	});
+
 	it('shows the run and offers a new one', async () => {
 		const onrestart = vi.fn();
 		render(Ending, { outcome: 'lose', world: world(), onrestart });

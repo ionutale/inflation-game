@@ -44,3 +44,13 @@ describe('money', () => {
 		expect(state.money).toBe(10);
 	});
 });
+
+describe('push cooldown', () => {
+	it('refuses a second push before the economy has absorbed the first', () => {
+		const state = world();
+		state.countries['Brazil'].pushCooldownUntil = 30;
+		expect(canPush(state, 'Brazil', 1)).toBe(false);
+		state.day = 31;
+		expect(canPush(state, 'Brazil', 1)).toBe(true);
+	});
+});

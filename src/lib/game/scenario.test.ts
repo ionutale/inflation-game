@@ -48,23 +48,23 @@ describe('a full run', () => {
 		// reaching the win. A player focuses on one economy at a time — pushing all
 		// six in rotation never beats anyone's central bank.
 		const commands = [
-			...Array.from({ length: 110 }, (_, i) => ({
-				day: i * 2,
+			...Array.from({ length: 40 }, (_, i) => ({
+				day: i * 15,
 				kind: 'push' as const,
 				country: 'Germany',
-				amount: 20
+				amount: 50
 			})),
-			...Array.from({ length: 110 }, (_, i) => ({
-				day: 240 + i * 2,
+			...Array.from({ length: 40 }, (_, i) => ({
+				day: 600 + i * 15,
 				kind: 'push' as const,
 				country: 'Switzerland',
-				amount: 20
+				amount: 50
 			})),
-			...Array.from({ length: 120 }, (_, i) => ({
-				day: 480 + i * 2,
+			...Array.from({ length: 40 }, (_, i) => ({
+				day: 600 + i * 15,
 				kind: 'push' as const,
 				country: RESERVE_ISSUERS[i % 4],
-				amount: 20
+				amount: 50
 			}))
 		];
 		// A run that has already built its income, which is the real gate: you

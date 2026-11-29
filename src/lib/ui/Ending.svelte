@@ -33,6 +33,25 @@
 			.map((event) => headlineFor(world, event))
 	);
 
+	/** A compact summary the player can paste back for tuning. */
+	function report(): string {
+		const bankrupt = Object.values(world.countries).filter(
+			(c) => c.phase === 'default' || c.phase === 'fallen'
+		).length;
+		const hottest = Object.values(world.countries).sort(
+			(a, b) => b.trueInflation - a.trueInflation
+		)[0];
+		return [
+			`Inflation Game — ${text.title}`,
+			`day ${world.day} · credibility ${Math.round(world.credibility)} · insight left ${world.insight}`,
+			`bankrupt ${bankrupt}/${Object.keys(world.countries).length} · dollarized ${Object.values(world.lost).filter(Boolean).length}`,
+			`pushes ${world.stats.pushes} · captures ${world.stats.captures} · abilities ${world.stats.abilities}`,
+			`evolutions: ${world.evolutions.join(', ') || 'none'}`,
+			`hottest: ${hottest ? `${hottest.id} at ${Math.round(hottest.trueInflation)}%` : 'none'}`,
+			`mission rewards claimed: ${world.claimed.length}`
+		].join('\n');
+	}
+
 	const collapsed = $derived(
 		Object.values(world.countries).filter((c) => c.phase === 'default' || c.phase === 'fallen')
 			.length
@@ -59,6 +78,13 @@
 	</dl>
 
 	<div class="actions">
+		<button
+			class="report"
+			data-testid="ending-report"
+			onclick={() => void navigator.clipboard?.writeText(report()).catch(() => {})}
+		>
+			Copy run report
+		</button>
 		<button
 			class="share"
 			data-testid="ending-share"
@@ -155,6 +181,12 @@
 	.share {
 		background: #15140f;
 		color: var(--paper);
+	}
+
+	.report {
+		border: 1px solid #15140f;
+		background: transparent;
+		color: #15140f;
 	}
 
 	button {

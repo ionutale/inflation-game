@@ -34,6 +34,8 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	controls: false,
 	imfUntil: 0,
 	pushedUntil: 0,
+	pushBacklog: 0,
+	pushCooldownUntil: 0,
 	...over
 });
 
@@ -68,11 +70,11 @@ describe('tickCountry', () => {
 		expect(after.unrest).toBeGreaterThan(before.unrest);
 	});
 
-	it('turns pushed money into inflation, and less of it into a bigger economy', () => {
-		const small = tickCountry(base(), 0.001, world, 5);
-		const large = tickCountry(base(), 0.1, world, 5);
-		expect(small.trueInflation).toBeGreaterThan(base().trueInflation);
-		expect(small.trueInflation).toBeGreaterThan(large.trueInflation);
+	it('turns a backlog of printed money into inflation, a slice a day', () => {
+		const after = tickCountry(base({ pushBacklog: 200 }), 0.001, world);
+		expect(after.trueInflation).toBeGreaterThan(base().trueInflation);
+		expect(after.pushBacklog).toBeLessThan(200);
+		expect(after.pushBacklog).toBeGreaterThan(150);
 	});
 });
 

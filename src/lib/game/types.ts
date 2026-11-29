@@ -39,6 +39,10 @@ export interface CountryState {
 	imfUntil: number;
 	/** Day until which the player's printing is still working through this economy. */
 	pushedUntil: number;
+	/** Inflation still to arrive from money already printed, in points. */
+	pushBacklog: number;
+	/** Day before which this country will not absorb another round. */
+	pushCooldownUntil: number;
 }
 
 export interface PushCommand {
@@ -77,6 +81,8 @@ export interface WorldState {
 	evolutions: string[];
 	/** Objectives whose reward has already been collected. */
 	claimed: string[];
+	/** What the player actually did, for the end-of-run report. */
+	stats: { pushes: number; captures: number; abilities: number };
 	/** Days left on the Pact, or null when no pact is forming. */
 	pactDays: number | null;
 	outcome: Outcome;

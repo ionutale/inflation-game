@@ -8,7 +8,13 @@
 export const INDEXATION_FEEDBACK = 0.02;
 
 /** The most one day of printing can add, so tiny economies cannot be nuked. */
-export const MAX_PUSH_INFLATION = 25;
+export const MAX_PUSH_INFLATION = 12;
+
+/** Days a country needs before it will absorb another round of printing. */
+export const PUSH_COOLDOWN = 15;
+
+/** The most of the backlog that arrives in any one day. */
+export const PUSH_FLOW = 8;
 
 /** Percentage points per day when a country's own output is pushed as money. */
 export const PUSH_TO_INFLATION = 40;
@@ -73,7 +79,7 @@ export const FALLEN_AFTER_DAYS = 120;
 export const MAX_CATCHUP_TICKS = 8;
 
 /** Billions per day, per unit of (inflation/100 × gdp share) across non-calm countries. */
-export const INCOME_RATE = 40;
+export const INCOME_RATE = 14;
 
 /** Credibility below which the world starts raising rates everywhere. */
 export const CREDIBILITY_SHOCK_BELOW = 40;

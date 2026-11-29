@@ -4,11 +4,11 @@ import {
 	INDEXATION_DECAY,
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
-	MAX_PUSH_INFLATION,
 	PRICE_DRIFT,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
 	RESERVE_DRAIN,
+	PUSH_FLOW,
 	STABILISE,
 	UNREST_RATE
 } from './balance';
@@ -42,16 +42,12 @@ export function tickCountry(
 	// Nothing fails on its own. While nobody is printing into this economy the
 	// central bank wins: prices converge back to target and the spiral unwinds.
 	// Only the player's money, or its lingering effect, can outrun that.
-	const active = state.day < c.pushedUntil || pushed > 0;
+	// Money still arriving from an earlier push keeps the spiral alive on its own.
+	const active = state.day < c.pushedUntil || pushed > 0 || c.pushBacklog > 0.01;
 
 	const spiral = c.wageIndexation * (1 + mods.indexation) * c.trueInflation * INDEXATION_FEEDBACK;
-	const printed =
-		pushed > 0
-			? Math.min(
-					MAX_PUSH_INFLATION * (1 + mods.push),
-					(pushed * PUSH_TO_INFLATION * (1 + mods.push)) / (share * 100)
-				)
-			: 0;
+	const arriving = Math.min(c.pushBacklog, PUSH_FLOW * (1 + mods.push));
+	const pushBacklog = Math.max(0, c.pushBacklog - arriving);
 	// Both forces are proportional to the inflation rate, so the country's fate is
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
@@ -59,7 +55,7 @@ export function tickCountry(
 
 	const trueInflation = !active
 		? Math.max(0, CALM_ANCHOR + (c.trueInflation - CALM_ANCHOR) * (1 - CALM_COOLING))
-		: Math.max(0, c.trueInflation + spiral + printed - stabiliser + PRICE_DRIFT);
+		: Math.max(0, c.trueInflation + spiral + arriving * (pushed > 0 || arriving > 0 ? 1 : 0) - stabiliser + PRICE_DRIFT);
 
 	// Captured statistics offices and pliant press hide the truth; a free press
 	// and an independent statistics agency do not.
@@ -117,6 +113,7 @@ export function tickCountry(
 		reserves,
 		unrest,
 		capture,
+		pushBacklog,
 		wageIndexation,
 		// Credibility is the world's, and it is settled in `advance` once per day.
 		collapseInDays: c.collapseInDays,

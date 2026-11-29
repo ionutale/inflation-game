@@ -100,7 +100,7 @@ describe('Dossier', () => {
 	it('still answers when the store refuses, rather than going quiet', async () => {
 		setup({}, { money: 3, onpush: () => false });
 		await userEvent.click(screen.getByTestId('push-big'));
-		expect(screen.getByTestId('dossier-note')).toHaveTextContent('cannot cover');
+		expect(screen.getByTestId('dossier-note')).toHaveTextContent(/Not affordable|absorbing/);
 	});
 
 	it('is disabled only when the country itself is gone', () => {

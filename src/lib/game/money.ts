@@ -26,6 +26,8 @@ export function canPush(state: WorldState, country: CountryId, amount: number): 
 	if (!target) return false;
 	if (target.phase === 'default' || target.phase === 'fallen') return false;
 	if (state.lost[country]) return false;
+	// Money takes time to work through an economy: no dumping a budget in one tap.
+	if (state.day < target.pushCooldownUntil) return false;
 	if (!Number.isFinite(amount) || amount <= 0) return false;
 	return amount <= state.money;
 }

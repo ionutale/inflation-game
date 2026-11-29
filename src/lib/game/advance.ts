@@ -1,5 +1,11 @@
 import { applyAbility } from './abilities';
-import { CREDIBILITY_DECAY, CREDIBILITY_REGEN, IMF_GRACE } from './balance';
+import {
+	CREDIBILITY_DECAY,
+	CREDIBILITY_REGEN,
+	IMF_GRACE,
+	PUSH_COOLDOWN,
+	PUSH_TO_INFLATION
+} from './balance';
 import { CAPTURE_COST, canCapture } from './capture';
 import { tickCountry } from './economy';
 import { updateEndgame } from './endgame';
@@ -54,9 +60,17 @@ export function advance(
 			if (command.kind === 'push') {
 				if (!canPush(current, command.country, command.amount)) continue;
 				current.money -= command.amount;
+				current.stats.pushes += 1;
 				current.lastActionDay = current.day;
-				current.countries[command.country].pushedUntil = current.day + 120;
-				pushes.set(command.country, (pushes.get(command.country) ?? 0) + command.amount);
+
+				const target = current.countries[command.country];
+				const share = Math.max(target.gdpWeight, 0.0005);
+				// The money is printed at once; the inflation it causes arrives over
+				// the following weeks, which is why you cannot bankrupt a country in
+				// twenty seconds of tapping.
+				target.pushBacklog += (command.amount * PUSH_TO_INFLATION) / (share * 100);
+				target.pushCooldownUntil = current.day + PUSH_COOLDOWN;
+				target.pushedUntil = current.day + 180;
 				continue;
 			}
 
@@ -64,6 +78,7 @@ export function advance(
 				if (!canCapture(current, command.country, command.level)) continue;
 				const cost = CAPTURE_COST[command.level];
 				current.money -= cost.money;
+				current.stats.captures += 1;
 				current.lastActionDay = current.day;
 				const target = current.countries[command.country];
 				const firstCapture = target.capture === 0;
@@ -87,6 +102,7 @@ export function advance(
 			if (command.kind === 'ability') {
 				current.credibility = Math.max(0, current.credibility);
 				const after = applyAbility(current, command.ability, command.country, links);
+				current.stats.abilities += 1;
 				Object.assign(current, after);
 			}
 		}

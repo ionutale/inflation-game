@@ -365,7 +365,7 @@
 					act(
 						() => onpush(amount),
 						`Printed $${amount}B into ${row.name}`,
-						'The treasury cannot cover that',
+						'Not affordable, or this economy is still absorbing the last round',
 						`push-${amount}`
 					);
 				}}

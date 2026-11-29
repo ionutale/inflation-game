@@ -46,6 +46,8 @@ export function createWorld(options: {
 			controls: false,
 			imfUntil: 0,
 			pushedUntil: 0,
+			pushBacklog: 0,
+			pushCooldownUntil: 0,
 			daysInPhase: 0,
 			externalPressure: 0
 		};
@@ -60,6 +62,7 @@ export function createWorld(options: {
 		lost: {},
 		evolutions: [],
 		claimed: [],
+		stats: { pushes: 0, captures: 0, abilities: 0 },
 		pactDays: null,
 		outcome: null,
 		deniabilityUntil: 0,
