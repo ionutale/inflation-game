@@ -92,6 +92,7 @@
 		}
 	]);
 
+	let root: HTMLDivElement | null = null;
 	let note = $state<{ text: string; ok: boolean } | null>(null);
 	let noteTimer: number | undefined;
 	let startY = 0;
@@ -100,6 +101,12 @@
 	 * Every press answers. An accepted action confirms what it did; a refused one
 	 * says why — silence is what makes a working button feel broken.
 	 */
+	// A new country starts at the top of its dossier, not where the last one was left.
+	$effect(() => {
+		row.name;
+		if (root) root.scrollTop = 0;
+	});
+
 	function act(run: () => boolean, okText: string, failText: string): boolean {
 		const ok = run();
 		note = { text: ok ? okText : failText, ok };
@@ -111,6 +118,7 @@
 </script>
 
 <div
+	bind:this={root}
 	class="dossier"
 	data-testid="dossier"
 	role="dialog"
