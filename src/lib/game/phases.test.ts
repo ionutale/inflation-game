@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from './content/countries';
 import { statsFor } from './content/stats';
 import { tickCountry } from './economy';
-import { applyPhases, collapseEstimate } from './phases';
+import { applyPhases, collapseEstimate, phaseProgress } from './phases';
 import type { CountryState } from './types';
 import { createWorld } from './world';
 
@@ -71,5 +71,19 @@ describe('phases', () => {
 	it('counts down from pressure when that comes first', () => {
 		const soon = base({ currencyPressure: 0.9, trueInflation: 400, reserves: 60 });
 		expect(collapseEstimate(soon)).toBeLessThan(30);
+	});
+});
+
+describe('phase progress', () => {
+	it('sits near the start of a calm country and at the end of a fallen one', () => {
+		expect(phaseProgress(base({ phase: 'calm', trueInflation: 1, currencyPressure: 0.02 })).overall).toBeLessThan(0.1);
+		expect(phaseProgress(base({ phase: 'fallen' })).overall).toBe(1);
+	});
+
+	it('moves continuously inside a phase', () => {
+		const early = phaseProgress(base({ phase: 'acute', currencyPressure: 0.65, trueInflation: 25 }));
+		const late = phaseProgress(base({ phase: 'acute', currencyPressure: 0.95, trueInflation: 25 }));
+		expect(late.fraction).toBeGreaterThan(early.fraction);
+		expect(late.overall).toBeGreaterThan(early.overall);
 	});
 });

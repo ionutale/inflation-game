@@ -3,6 +3,7 @@
 	import type { CountryRow } from '../game/content/countries';
 	import type { CountryState } from '../game/types';
 	import { SHEET_HEIGHT, nextSheet, type SheetState } from './sheet';
+	import { phaseProgress } from '../game/phases';
 
 	interface Props {
 		row: CountryRow;
@@ -61,6 +62,7 @@
 	] as const;
 
 	const rung = $derived(Math.max(0, LADDER.findIndex((step) => step.phase === country.phase)));
+	const progress = $derived(phaseProgress(country));
 
 	/** How much of the truth the world is not being told. */
 	const hidden = $derived(
@@ -169,20 +171,28 @@
 	{/if}
 
 	<!-- Where this country is on the only road it can travel. -->
-	<ol class="ladder" data-testid="phase-ladder" aria-label="Country phase">
-		{#each LADDER as step, index (step.phase)}
-			<li
-				class:passed={index < rung}
-				class:now={index === rung && !lost}
-				class:gone={lost && index === rung}
-				data-testid={`phase-${step.phase}`}
-				aria-current={index === rung ? 'step' : undefined}
-			>
-				<span class="node"></span>
-				<span class="pname">{step.phase}</span>
-			</li>
-		{/each}
-	</ol>
+	<div class="phase" data-testid="phase-ladder" aria-label="Country phase">
+		<div class="track" aria-hidden="true">
+			<div class="fill" style:width="{progress.overall * 100}%"></div>
+			{#each LADDER as step, index (step.phase)}
+				<span class="tick" style:left="{(index / (LADDER.length - 1)) * 100}%"></span>
+			{/each}
+			<span class="knob" class:gone={lost} style:left="{progress.overall * 100}%"></span>
+		</div>
+		<ol>
+			{#each LADDER as step, index (step.phase)}
+				<li
+					class:passed={index < rung}
+					class:now={index === rung && !lost}
+					class:gone={lost && index === rung}
+					data-testid={`phase-${step.phase}`}
+					aria-current={index === rung ? 'step' : undefined}
+				>
+					{step.phase}
+				</li>
+			{/each}
+		</ol>
+	</div>
 	<p class="ladder-note" data-testid="phase-next">
 		{#if lost}
 			This currency is gone. It cannot be inflated again.
@@ -397,64 +407,76 @@
 		color: var(--ink-dim);
 	}
 
-	.ladder {
+	.phase {
+		margin: 0.6rem 0 0;
+	}
+
+	.track {
+		position: relative;
+		height: 8px;
+		border-radius: 4px;
+		background: #232a33;
+	}
+
+	.fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: 4px;
+		background: linear-gradient(90deg, #7a3320, var(--ember));
+		transition: width 0.5s ease;
+	}
+
+	.tick {
+		position: absolute;
+		top: -3px;
+		width: 1px;
+		height: 14px;
+		background: #0d1117;
+		transform: translateX(-0.5px);
+	}
+
+	.knob {
+		position: absolute;
+		top: 50%;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--ember-soft);
+		border: 2px solid #0d1117;
+		transform: translate(-50%, -50%);
+		transition: left 0.5s ease;
+	}
+
+	.knob.gone {
+		background: #8e8e93;
+	}
+
+	ol {
 		display: flex;
 		justify-content: space-between;
-		gap: 2px;
-		margin: 0.55rem 0 0;
+		margin: 0.35rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.ladder li {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 3px;
-		min-width: 0;
-	}
-
-	.node {
-		position: relative;
-		width: 100%;
-		height: 3px;
-		border-radius: 2px;
-		background: #232a33;
-		transition: background 0.3s ease;
-	}
-
-	.ladder li.passed .node {
-		background: #7a3320;
-	}
-
-	.ladder li.now .node {
-		background: var(--ember);
-		box-shadow: 0 0 0 1px var(--ember-soft);
-	}
-
-	.ladder li.gone .node {
-		background: #636366;
-	}
-
-	.pname {
+	li {
 		font-family: 'IBM Plex Mono', monospace;
-		font-size: 0.45rem;
+		font-size: 0.44rem;
 		letter-spacing: 0.02em;
 		text-transform: uppercase;
 		color: #4b5763;
 		white-space: nowrap;
 	}
 
-	.ladder li.passed .pname {
+	li.passed {
 		color: #8a5a44;
 	}
 
-	.ladder li.now .pname {
+	li.now {
 		color: var(--ember-soft);
 	}
 
-	.ladder li.gone .pname {
+	li.gone {
 		color: #8e8e93;
 	}
 

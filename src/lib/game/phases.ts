@@ -54,3 +54,49 @@ export function collapseEstimate(c: CountryState): number | null {
 	if (!Number.isFinite(days)) return null;
 	return Math.max(1, Math.ceil(days));
 }
+
+
+export interface PhaseProgress {
+	/** Index on the ladder, 0 to 5. */
+	rung: number;
+	/** How far through the current phase, 0..1. */
+	fraction: number;
+	/** Overall position on the bar, 0..1. */
+	overall: number;
+}
+
+const RUNGS: CountryPhase[] = ['calm', 'warming', 'acute', 'run', 'default', 'fallen'];
+
+/**
+ * Continuous progress along the ladder, using the same thresholds `phaseFor`
+ * uses, so the bar moves smoothly between steps instead of jumping.
+ */
+export function phaseProgress(c: CountryState): PhaseProgress {
+	const rung = Math.max(0, RUNGS.indexOf(c.phase));
+	const share = (value: number, from: number, to: number) =>
+		Math.max(0, Math.min(1, (value - from) / (to - from)));
+
+	let fraction = 0;
+	switch (c.phase) {
+		case 'calm':
+			fraction = Math.max(share(c.trueInflation, 0, 6), share(c.currencyPressure, 0, 0.3));
+			break;
+		case 'warming':
+			fraction = Math.max(share(c.trueInflation, 6, 20), share(c.currencyPressure, 0.3, 0.6));
+			break;
+		case 'acute':
+			fraction = Math.max(share(c.trueInflation, 20, 200), share(c.currencyPressure, 0.6, 1));
+			break;
+		case 'run':
+			// A run ends in default: the less reserve left, the closer it is.
+			fraction = 1 - Math.min(1, c.reserves / 6);
+			break;
+		case 'default':
+			fraction = share(c.daysInPhase, 0, 120);
+			break;
+		default:
+			fraction = 1;
+	}
+
+	return { rung, fraction, overall: Math.min(1, (rung + fraction) / (RUNGS.length - 1)) };
+}
