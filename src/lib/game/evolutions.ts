@@ -5,6 +5,8 @@ export type Branch = 'transmission' | 'narrative' | 'institutions';
 export type Evolution = EvolutionDefinition;
 
 export interface Modifiers {
+	/** Multiplier on each country's own capture, never a global cloak. */
+	capture: number;
 	push: number;
 	spread: number;
 	indexation: number;
@@ -12,7 +14,7 @@ export interface Modifiers {
 	shield: number;
 }
 
-const EMPTY: Modifiers = { push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 };
+const EMPTY: Modifiers = { capture: 0, push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 };
 
 export { EVOLUTIONS };
 
@@ -54,6 +56,7 @@ export function describeEffect(effect: Evolution['effect']): string {
 	if (effect.spread) parts.push(`contagion travels ${pct(effect.spread)} further`);
 	if (effect.indexation) parts.push(`wages compound ${pct(effect.indexation)} faster`);
 	if (effect.conceal) parts.push(`hides ${pct(effect.conceal)} more of the truth`);
+	if (effect.capture) parts.push(`capture works ${pct(effect.capture)} better where you bought it`);
 	if (effect.shield) parts.push(`credibility erodes ${pct(effect.shield)} slower`);
 	return parts.length ? parts.join(' · ') : 'no direct effect';
 }

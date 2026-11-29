@@ -26,10 +26,18 @@ describe('evolutions', () => {
 	});
 
 	it('is all-zero for a fresh world and sums owned effects', () => {
-		expect(modifiers(world())).toEqual({ push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 });
+		expect(modifiers(world())).toEqual({ capture: 0, push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 });
 		const state = { ...world(), evolutions: ['deficit-spending', 'transitory'] };
 		expect(modifiers(state).push).toBeCloseTo(0.1, 6);
 		expect(modifiers(state).shield).toBeCloseTo(0.1, 6);
+	});
+
+	it('makes capture work harder rather than hiding the world globally', async () => {
+		const { describeEffect } = await import('./evolutions');
+		const office = EVOLUTIONS.find((e) => e.id === 'capture-statistics')!;
+		expect(office.effect.capture).toBeGreaterThan(0);
+		expect(office.effect.conceal).toBeUndefined();
+		expect(describeEffect(office.effect)).toContain('capture works');
 	});
 
 	it('refuses unaffordable, unowned, and already-owned nodes', () => {

@@ -30,7 +30,7 @@ export function spreadOnce(
 	state: WorldState,
 	links: TradeLinks,
 	defaultedThisTick: CountryId[],
-	mods: Modifiers = { push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 }
+	mods: Modifiers = { capture: 0, push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 }
 ): WorldState {
 	const ids = Object.keys(state.countries).sort();
 	const incoming = new Map<CountryId, Imports>();

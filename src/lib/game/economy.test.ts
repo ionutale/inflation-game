@@ -83,3 +83,30 @@ describe('push limits', () => {
 		expect(after.trueInflation).toBeLessThan(5 + 30);
 	});
 });
+
+describe('concealment is an allocation', () => {
+	it('does nothing for a country you never captured', () => {
+		const uncaptured = tickCountry(base({ trueInflation: 60, capture: 0 }), 0.001, world, 0, {
+			capture: 0.6,
+			push: 0,
+			spread: 0,
+			indexation: 0,
+			conceal: 0,
+			shield: 0
+		});
+		expect(uncaptured.perceivedInflation).toBeCloseTo(uncaptured.trueInflation, 6);
+	});
+
+	it('hides more where the office was bought', () => {
+		const plain = tickCountry(base({ trueInflation: 60, capture: 0.4 }), 0.001, world);
+		const improved = tickCountry(base({ trueInflation: 60, capture: 0.4 }), 0.001, world, 0, {
+			capture: 0.5,
+			push: 0,
+			spread: 0,
+			indexation: 0,
+			conceal: 0,
+			shield: 0
+		});
+		expect(improved.perceivedInflation).toBeLessThan(plain.perceivedInflation);
+	});
+});
