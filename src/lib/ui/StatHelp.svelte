@@ -11,7 +11,7 @@
 	const copy = {
 		cpi: {
 			title: 'CPI',
-			measures: 'The world’s headline inflation: every country’s **published** number, weighted by the size of its economy.',
+			measures: 'The world’s headline inflation: every country’s published number, weighted by the size of its economy.',
 			matters: 'It is what the world believes is happening — not what is happening. Capture a statistics office and this falls while real prices keep climbing.',
 			moves: ['Your printing, once it reaches shelves', 'Wage indexation, once contracts catch up', 'Contagion from a neighbour in crisis'],
 			mission: 'Keep it looking boring while the real number climbs. A calm CPI is your cover.'
