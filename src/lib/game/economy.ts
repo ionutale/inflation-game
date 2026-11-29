@@ -16,7 +16,7 @@ import { pressureTarget } from './pressure';
 import type { Modifiers } from './evolutions';
 import type { CountryState, WorldState } from './types';
 
-const NO_MODS: Modifiers = { push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 };
+const NO_MODS: Modifiers = { capture: 0, push: 0, spread: 0, indexation: 0, conceal: 0, shield: 0 };
 
 /** Keeps `Infinity` and `NaN` out of the world. */
 function clamp(value: number, min: number, max: number): number {
@@ -63,7 +63,13 @@ export function tickCountry(
 
 	// Captured statistics offices and pliant press hide the truth; a free press
 	// and an independent statistics agency do not.
-	const concealed = Math.min(1, c.capture * (1 - c.pressFreedom) + mods.conceal);
+	// Concealment is an allocation, not a switch: the institutions branch makes
+	// each captured office work harder, and does nothing where you captured
+	// nothing. Narrative traits are the only global cloak, because a story is.
+	const concealed = Math.min(
+		1,
+		c.capture * (1 - c.pressFreedom) * (1 + mods.capture) + mods.conceal
+	);
 	// Deniability freezes the published number outright for its thirty days.
 	const frozen = state.day < state.deniabilityUntil;
 	const perceivedInflation = frozen
