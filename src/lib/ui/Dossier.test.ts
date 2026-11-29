@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { CountryState } from '../game/types';
 import { COUNTRIES } from '../game/content/countries';
 import { statsFor } from '../game/content/stats';
+import type { CountryState } from '../game/types';
 import { createWorld } from '../game/world';
 import Dossier from './Dossier.svelte';
+
+const row = COUNTRIES.find((c) => c.name === 'Argentina')!;
 
 function fixture(over: Partial<CountryState> = {}): CountryState {
 	const world = createWorld({
@@ -17,142 +19,84 @@ function fixture(over: Partial<CountryState> = {}): CountryState {
 	return { ...world.countries['Argentina'], ...over };
 }
 
-const row = COUNTRIES.find((c) => c.name === 'Argentina')!;
+function setup(over: Partial<CountryState> = {}, extra: Record<string, unknown> = {}) {
+	return render(Dossier, {
+		row,
+		country: fixture(over),
+		onpush: () => true,
+		onclose: () => {},
+		oncapture: () => true,
+		onability: () => true,
+		money: 100,
+		income: 12.4,
+		credibility: 80,
+		lost: false,
+		sheet: 'half' as const,
+		onSheet: () => {},
+		...extra
+	});
+}
 
 describe('Dossier', () => {
-	it('shows both inflation numbers', () => {
-		render(Dossier, {
-			row,
-			country: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0.6 }),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture: () => true,
-			onability: () => true,
-			credibility: 100,
-			lost: false,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 100
-		});
+	it('always shows both the published number and the truth — you are the rot', () => {
+		setup({ trueInflation: 248, perceivedInflation: 61, capture: 0.6 });
+		expect(screen.getByTestId('dossier-perceived')).toHaveTextContent('61');
 		expect(screen.getByTestId('dossier-true')).toHaveTextContent('248');
-		expect(screen.getByTestId('dossier-perceived')).toHaveTextContent('61');
-		expect(screen.getByTestId('dossier-name')).toHaveTextContent('Argentina');
+		expect(screen.getByTestId('dossier-hidden')).toHaveTextContent('75%');
 	});
 
-	it('shows the dread number in months, and hides it when there is no rate', () => {
-		render(Dossier, {
-			row,
-			country: fixture({ collapseInDays: 90 }),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture: () => true,
-			onability: () => true,
-			credibility: 100,
-			lost: false,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 100
-		});
-		expect(screen.getByTestId('dossier-collapse')).toHaveTextContent('3 months');
+	it('says nothing is hidden when nothing is', () => {
+		setup({ trueInflation: 40, perceivedInflation: 40, capture: 0 });
+		expect(screen.getByTestId('dossier-hidden')).toHaveTextContent('Nothing hidden');
 	});
 
-	it('reports the amount a push button was given', async () => {
-		const onpush = vi.fn(() => true);
-		render(Dossier, { row, country: fixture(), onpush, onclose: () => {}, oncapture: () => true, onability: () => true, credibility: 100, lost: false, sheet: 'half' as const, onSheet: () => {}, money: 100 });
+	it('explains where money comes from', () => {
+		setup();
+		expect(screen.getByTestId('dossier-treasury')).toHaveTextContent('$100.0B');
+		expect(screen.getByTestId('dossier-income')).toHaveTextContent('+$12.4B/day');
+		expect(screen.getByText(/countries that are already inflating/i)).toBeInTheDocument();
+	});
+
+	it('turns each institution into a word, not just a number', () => {
+		setup({ cbIndependence: 0.2, pressFreedom: 0.9 });
+		expect(screen.getByTestId('inst-central-bank')).toHaveTextContent('captured');
+		expect(screen.getByTestId('inst-press')).toHaveTextContent('free');
+	});
+
+	it('shows what buying influence actually buys', () => {
+		setup({ capture: 0.25 });
+		expect(screen.getByTestId('dossier-capture')).toHaveTextContent('25% captured');
+		const button = screen.getByTestId('capture-statistics');
+		expect(button).toHaveTextContent('+40% cover');
+		expect(button).toHaveTextContent('$4.0B');
+	});
+
+	it('confirms an accepted action and explains a refusal', async () => {
+		setup({ capture: 0.5 });
+		await userEvent.click(screen.getByTestId('capture-governor'));
+		expect(screen.getByTestId('dossier-note')).toHaveTextContent('+25% captured');
+	});
+
+	it('refuses with a reason instead of silence', async () => {
+		setup({}, { oncapture: () => false });
+		await userEvent.click(screen.getByTestId('capture-statistics'));
+		expect(screen.getByTestId('dossier-note')).toHaveTextContent('Not affordable');
+	});
+
+	it('still answers when the store refuses, rather than going quiet', async () => {
+		setup({}, { money: 3, onpush: () => false });
 		await userEvent.click(screen.getByTestId('push-5'));
-		expect(onpush).toHaveBeenCalledWith(5);
+		expect(screen.getByTestId('dossier-note')).toHaveTextContent('cannot cover');
 	});
 
-	it('hides the true number until the statistics office is captured', () => {
-		render(Dossier, {
-			row,
-			country: fixture({ trueInflation: 248, perceivedInflation: 61, capture: 0 }),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture: () => true,
-			onability: () => true,
-			credibility: 100,
-			lost: false,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 100
-		});
-		expect(screen.getByTestId('dossier-true')).not.toHaveTextContent('248');
-		expect(screen.getByTestId('dossier-perceived')).toHaveTextContent('61');
-	});
-
-	it('offers capture and abilities, and disables the unaffordable ones', () => {
-		const oncapture = vi.fn(() => true);
-		render(Dossier, {
-			row,
-			country: fixture(),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture,
-			onability: () => true,
-			credibility: 2,
-			lost: false,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 100
-		});
-		expect(screen.getByTestId('capture-statistics')).toBeEnabled();
-		expect(screen.getByTestId('ability-deniability')).toBeDisabled();
-		return userEvent.click(screen.getByTestId('capture-statistics')).then(() => {
-			expect(oncapture).toHaveBeenCalledWith('statistics');
-		});
-	});
-
-	it('shows an abandoned currency as unusable', () => {
-		render(Dossier, {
-			row,
-			country: fixture(),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture: () => true,
-			onability: () => true,
-			credibility: 100,
-			lost: true,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 100
-		});
-		expect(screen.getByTestId('dossier-collapse')).toHaveTextContent('abandoned');
+	it('is disabled only when the country itself is gone', () => {
+		setup({}, { lost: true });
 		expect(screen.getByTestId('push-1')).toBeDisabled();
 	});
 
-	it('disables a push the treasury cannot afford', () => {
-		render(Dossier, {
-			row,
-			country: fixture(),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture: () => true,
-			onability: () => true,
-			credibility: 100,
-			lost: false,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 2
-		});
-		expect(screen.getByTestId('push-5')).toBeDisabled();
-		expect(screen.getByTestId('push-1')).toBeEnabled();
-	});
-
-	it('disables pushing into a country that has already fallen', () => {
-		render(Dossier, {
-			row,
-			country: fixture({ phase: 'fallen' }),
-			onpush: () => true,
-			onclose: () => {},
-			oncapture: () => true,
-			onability: () => true,
-			credibility: 100,
-			lost: false,
-			sheet: 'half' as const,
-			onSheet: () => {},
-			money: 100
-		});
+	it('shows an abandoned currency as unusable', () => {
+		setup({}, { lost: true });
+		expect(screen.getByTestId('dossier-phase')).toHaveTextContent('currency abandoned');
 		expect(screen.getByTestId('push-1')).toBeDisabled();
 	});
 });

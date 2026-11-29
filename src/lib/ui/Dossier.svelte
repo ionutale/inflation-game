@@ -9,8 +9,10 @@
 		country: CountryState;
 		onpush: (amount: number) => boolean;
 		onclose: () => void;
-		/** Spendable treasury, so an unaffordable push is visibly disabled. */
+		/** Spendable treasury, net of pushes already queued. */
 		money: number;
+		/** Billions the treasury gains each day at the current state. */
+		income: number;
 		credibility: number;
 		lost: boolean;
 		sheet: SheetState;
@@ -19,28 +21,80 @@
 		onability: (name: 'deniability' | 'blame' | 'reform') => boolean;
 	}
 
-	let { row, country, onpush, onclose, money, credibility, lost, sheet, onSheet, oncapture, onability }: Props =
-		$props();
+	let {
+		row,
+		country,
+		onpush,
+		onclose,
+		money,
+		income,
+		credibility,
+		lost,
+		sheet,
+		onSheet,
+		oncapture,
+		onability
+	}: Props = $props();
 
 	const CAPTURES = [
-		{ level: 'governor', label: 'Buy governor', money: 2, capture: 0.25 },
-		{ level: 'statistics', label: 'Capture office', money: 4, capture: 0.4 },
-		{ level: 'auditor', label: 'Prosecute auditor', money: 6, capture: 0.35 }
+		{ level: 'governor', label: 'Bribe the governor', money: 2, capture: 0.25, effect: 'Buys silence in the cabinet' },
+		{ level: 'statistics', label: 'Capture the office', money: 4, capture: 0.4, effect: 'The published number stops matching reality' },
+		{ level: 'auditor', label: 'Prosecute the auditor', money: 6, capture: 0.35, effect: 'Nobody checks the books again' }
 	] as const;
 
 	const ABILITIES = [
-		{ name: 'deniability', label: 'Deny', credibility: 8 },
-		{ name: 'blame', label: 'Blame', credibility: 5 },
-		{ name: 'reform', label: 'Reform', credibility: 6 }
+		{ name: 'deniability', label: 'Deny', credibility: 8, effect: 'Freezes the published number for 30 days' },
+		{ name: 'blame', label: 'Blame', credibility: 5, effect: 'Drops unrest here, raises it next door' },
+		{ name: 'reform', label: 'Reform', credibility: 6, effect: 'True inflation −20%. You keep the money.' }
 	] as const;
 
 	const dead = $derived(country.phase === 'default' || country.phase === 'fallen');
-	// The true number is only yours to see once you have captured the statistics.
-	const audited = $derived(country.capture > 0);
-	const pushes = [1, 5] as const;
-	let startY = 0;
+
+	/** How much of the truth the world is not being told. */
+	const hidden = $derived(
+		country.trueInflation > 0.01
+			? Math.max(0, Math.min(1, 1 - country.perceivedInflation / country.trueInflation))
+			: 0
+	);
+
+	function word(value: number, levels: [string, string, string, string]): string {
+		if (value < 0.3) return levels[0];
+		if (value < 0.55) return levels[1];
+		if (value < 0.75) return levels[2];
+		return levels[3];
+	}
+
+	function tone(value: number): 'good' | 'warn' | 'bad' {
+		return value < 0.35 ? 'bad' : value < 0.6 ? 'warn' : 'good';
+	}
+
+	const institutions = $derived([
+		{
+			label: 'Central bank',
+			value: country.cbIndependence,
+			word: word(country.cbIndependence, ['captured', 'weak', 'steady', 'strong']),
+			tone: tone(country.cbIndependence),
+			hint: 'How hard it fights back. Low means the spiral wins.'
+		},
+		{
+			label: 'Press',
+			value: country.pressFreedom,
+			word: word(country.pressFreedom, ['muted', 'constrained', 'open', 'free']),
+			tone: tone(country.pressFreedom),
+			hint: 'High makes your concealment less effective.'
+		},
+		{
+			label: 'Corruption',
+			value: country.corruption,
+			word: word(country.corruption, ['clean', 'padded', 'rotten', 'owned']),
+			tone: tone(1 - country.corruption) === 'good' ? 'bad' : 'warn',
+			hint: 'Displayed only — it does not change the model yet.'
+		}
+	]);
+
 	let note = $state<{ text: string; ok: boolean } | null>(null);
 	let noteTimer: number | undefined;
+	let startY = 0;
 
 	/**
 	 * Every press answers. An accepted action confirms what it did; a refused one
@@ -54,20 +108,16 @@
 		noteTimer = window.setTimeout(() => (note = null), 1800);
 		return ok;
 	}
-
-	function bar(value: number): string {
-		return value.toFixed(2);
-	}
 </script>
 
 <div
 	class="dossier"
 	data-testid="dossier"
-	style:max-height={SHEET_HEIGHT[sheet]}
 	role="dialog"
-	aria-modal="true"
 	tabindex="-1"
+	aria-modal="true"
 	aria-label="Country dossier"
+	style:max-height={SHEET_HEIGHT[sheet]}
 	onkeydown={(event) => event.key === 'Escape' && onclose()}
 >
 	<div
@@ -84,115 +134,147 @@
 		}}
 	></div>
 
-	<div class="head">
+	<header class="head">
 		<div>
 			<h2 data-testid="dossier-name">{row.name}</h2>
-			<p class="phase" data-testid="dossier-phase">{country.phase}</p>
+			<p class="phase" data-testid="dossier-phase">{lost ? 'currency abandoned' : country.phase}</p>
 		</div>
 		<button class="close" data-testid="dossier-close" aria-label="Close country dossier" onclick={onclose}>
 			✕
 		</button>
-	</div>
-
-	<div class="prices">
-		<div class="kv">
-			<span>published</span>
-			{#key country.perceivedInflation}
-				<b class="mono bump" data-testid="dossier-perceived"
-					>{percent(country.perceivedInflation)}</b
-				>
-			{/key}
-		</div>
-		<div class="kv">
-			<span>actual</span>
-			{#key audited ? country.trueInflation : 'hidden'}
-				<b class="mono ember bump" data-testid="dossier-true"
-					>{audited ? percent(country.trueInflation) : 'not measured'}</b
-				>
-			{/key}
-		</div>
-		<div class="kv">
-			<span>reserves</span>
-			{#key country.reserves}
-			<b class="mono bump">{country.reserves.toFixed(1)} mo</b>
-		{/key}
-		</div>
-		<div class="kv">
-			<span>treasury</span>
-			<b class="mono">{billions(money)}</b>
-		</div>
-	</div>
-
-	<div class="section">Institutions</div>
-	<div class="kv">
-		<span>central bank</span>
-		<b class="mono">{bar(country.cbIndependence)}</b>
-	</div>
-	<div class="kv">
-		<span>press</span>
-		<b class="mono">{bar(country.pressFreedom)}</b>
-	</div>
-	<div class="kv">
-		<span>corruption</span>
-		<b class="mono">{bar(country.corruption)}</b>
-	</div>
-
-	<div class="collapse" data-testid="dossier-collapse">
-		<span>{lost ? 'currency abandoned' : dead ? 'defaulted' : 'collapses in'}</span>
-		<b class="mono">{dead ? '—' : duration(country.collapseInDays)}</b>
-	</div>
+	</header>
 
 	{#if note}
 		<p class="toast" class:bad={!note.ok} data-testid="dossier-note" role="status">{note.text}</p>
 	{/if}
 
-	<div class="section">Institutions, for sale</div>
-	<div class="actions">
-		{#each CAPTURES as option (option.level)}
-			<button
-				class="buy"
-				data-testid={`capture-${option.level}`}
-				disabled={dead || lost || money < option.money || country.capture + option.capture > 1}
-				onclick={() => {
-					act(
-						() => oncapture(option.level),
-						`${option.label}: capture +${Math.round(option.capture * 100)}`,
-						'Too expensive, or that institution is already yours'
-					);
-				}}
-			>
-				{option.label} ${option.money}B
-			</button>
-		{/each}
-	</div>
+	<!-- The two inflation numbers, side by side, with the lie between them. -->
+	<section class="truth">
+		<div class="pair">
+			<div>
+				<p class="label">The world sees</p>
+				{#key country.perceivedInflation}
+					<p class="big mono bump" data-testid="dossier-perceived">{percent(country.perceivedInflation)}</p>
+				{/key}
+			</div>
+			<div class="right">
+				<p class="label">Really happening</p>
+				{#key country.trueInflation}
+					<p class="big mono ember bump" data-testid="dossier-true">{percent(country.trueInflation)}</p>
+				{/key}
+			</div>
+		</div>
+		<div class="gap">
+			<div class="cover" aria-hidden="true"><i style:width="{hidden * 100}%"></i></div>
+			<p class="gap-line" data-testid="dossier-hidden">
+				{#if hidden > 0.02}
+					{Math.round(hidden * 100)}% of the truth is hidden
+				{:else}
+					Nothing hidden — everything you do is visible
+				{/if}
+			</p>
+		</div>
+	</section>
 
-	<div class="section">Abilities</div>
-	<div class="actions">
-		{#each ABILITIES as option (option.name)}
-			<button
-				class="buy"
-				data-testid={`ability-${option.name}`}
-				disabled={dead || lost || credibility < option.credibility}
-				onclick={() => {
-					act(
-						() => onability(option.name),
-						`${option.label} used`,
-						'Not enough credibility for that'
-					);
-				}}
-			>
-				{option.label}
-			</button>
-		{/each}
-	</div>
+	<!-- Money: where it is and where it comes from. -->
+	<section class="money">
+		<div class="kv">
+			<span>Your treasury</span>
+			<b class="mono" data-testid="dossier-treasury">{billions(money)}</b>
+		</div>
+		<div class="kv">
+			<span>Income</span>
+			<b class="mono credit" data-testid="dossier-income">+{billions(income)}/day</b>
+		</div>
+		<p class="hint">Your money comes from countries that are already inflating. Print into one and it pays you back.</p>
+	</section>
 
-	<div class="actions">
-		{#each pushes as amount (amount)}
+	<section>
+		<h3>Institutions</h3>
+		{#each institutions as item (item.label)}
+			<div class="inst" data-testid={`inst-${item.label.toLowerCase().replace(' ', '-')}`}>
+				<div class="inst-top">
+					<span>{item.label}</span>
+					<span class="verdict {item.tone}">{item.word}</span>
+				</div>
+				<div class="bar" aria-hidden="true">
+					<i class={item.tone} style:width="{Math.round(item.value * 100)}%"></i>
+				</div>
+				<p class="hint">{item.hint}</p>
+			</div>
+		{/each}
+	</section>
+
+	<section class="collapse" class:lost>
+		<span>{lost ? 'No currency left' : dead ? 'Already gone' : 'Collapses in'}</span>
+		<b class="mono" data-testid="dossier-collapse">{dead || lost ? '—' : duration(country.collapseInDays)}</b>
+	</section>
+
+	<section>
+		<h3>Buy influence</h3>
+		<div class="capture-meter">
+			<div class="bar" aria-hidden="true">
+				<i class="good" style:width="{Math.round(country.capture * 100)}%"></i>
+			</div>
+			<p class="hint" data-testid="dossier-capture">
+				{Math.round(country.capture * 100)}% captured — every point hides more of the truth from the world.
+			</p>
+		</div>
+		<div class="grid">
+			{#each CAPTURES as option (option.level)}
+				<button
+					class="buy"
+					data-testid={`capture-${option.level}`}
+					disabled={dead || lost || country.capture + option.capture > 1}
+					class:short={money < option.money}
+					onclick={() => {
+						act(
+							() => oncapture(option.level),
+							`${option.label}: +${Math.round(option.capture * 100)}% captured`,
+							'Not affordable, or that institution is already yours'
+						);
+					}}
+				>
+					<span class="buy-label">{option.label}</span>
+					<span class="buy-effect">+{Math.round(option.capture * 100)}% cover · {billions(option.money)}</span>
+					<span class="buy-why">{option.effect}</span>
+				</button>
+			{/each}
+		</div>
+	</section>
+
+	<section>
+		<h3>Abilities</h3>
+		<div class="grid">
+			{#each ABILITIES as option (option.name)}
+				<button
+					class="buy"
+					data-testid={`ability-${option.name}`}
+					disabled={dead || lost}
+					class:short={credibility < option.credibility}
+					onclick={() => {
+						act(
+							() => onability(option.name),
+							`${option.label}: ${option.effect}`,
+							'Not enough credibility for that'
+						);
+					}}
+				>
+					<span class="buy-label">{option.label}</span>
+					<span class="buy-effect">−{option.credibility} credibility</span>
+					<span class="buy-why">{option.effect}</span>
+				</button>
+			{/each}
+		</div>
+	</section>
+
+	<div class="grid pushes">
+		{#each [1, 5] as amount (amount)}
 			<button
-				type="button"
 				class="push"
 				data-testid={`push-${amount}`}
-				disabled={dead || lost || amount > money}
+				disabled={dead || lost}
+				class:short={amount > money}
 				onclick={() => {
 					act(
 						() => onpush(amount),
@@ -215,12 +297,11 @@
 		bottom: 0;
 		z-index: 9;
 		padding: 0.25rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
-		background: rgba(15, 20, 26, 0.97);
+		background: rgba(15, 20, 26, 0.98);
 		border-top: 1px solid #2d3742;
 		border-radius: 16px 16px 0 0;
 		box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.55);
 		font-family: 'Inter', system-ui, sans-serif;
-		max-height: 62%;
 		overflow-y: auto;
 	}
 
@@ -229,7 +310,7 @@
 		height: 4px;
 		border-radius: 2px;
 		background: #33404e;
-		margin: 0.4rem auto 0.6rem;
+		margin: 0.4rem auto 0.5rem;
 	}
 
 	.head {
@@ -241,13 +322,14 @@
 
 	h2 {
 		margin: 0;
-		font-size: 1.25rem;
+		font-size: 1.2rem;
 		font-weight: 600;
+		line-height: 1.15;
 	}
 
 	.phase {
 		margin: 0.15rem 0 0;
-		font-size: 0.7rem;
+		font-size: 0.65rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		color: var(--ember-soft);
@@ -262,24 +344,31 @@
 		font-size: 1rem;
 	}
 
-	.prices {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0 1rem;
-		margin-top: 0.35rem;
+	.label {
+		margin: 0;
+		font-size: 0.55rem;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--ink-dim);
 	}
 
-	.kv {
+	.truth {
+		margin-top: 0.4rem;
+	}
+
+	.pair {
 		display: flex;
 		justify-content: space-between;
-		font-size: 0.8rem;
-		line-height: 1.9;
-		color: var(--ink-dim);
-		border-bottom: 1px solid #1b232c;
+		align-items: flex-end;
 	}
 
-	.kv b {
-		color: var(--ink);
+	.right {
+		text-align: right;
+	}
+
+	.big {
+		margin: 0.1rem 0 0;
+		font-size: 1.35rem;
 		font-weight: 600;
 	}
 
@@ -287,24 +376,132 @@
 		color: var(--ember-soft);
 	}
 
-	.section {
+	.credit {
+		color: var(--credit);
+	}
+
+	.gap {
+		margin-top: 0.4rem;
+	}
+
+	.cover {
+		height: 6px;
+		border-radius: 3px;
+		background: #232a33;
+		overflow: hidden;
+	}
+
+	.cover i {
+		display: block;
+		height: 100%;
+		background: linear-gradient(90deg, var(--ember), var(--ember-soft));
+		transition: width 0.4s ease;
+	}
+
+	.gap-line {
+		margin: 0.25rem 0 0;
+		font-size: 0.66rem;
+		color: var(--ink-dim);
+	}
+
+	.money {
 		margin-top: 0.7rem;
+		padding-top: 0.5rem;
+		border-top: 1px solid #1b232c;
+	}
+
+	.kv {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.78rem;
+		line-height: 1.9;
+		color: var(--ink-dim);
+	}
+
+	.kv b {
+		color: var(--ink);
+	}
+
+	.hint {
+		margin: 0.2rem 0 0;
+		font-size: 0.6rem;
+		line-height: 1.4;
+		color: #62707f;
+	}
+
+	h3 {
+		margin: 0.85rem 0 0.35rem;
 		font-size: 0.6rem;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		color: var(--ink-dim);
 	}
 
+	.inst {
+		margin-bottom: 0.45rem;
+	}
+
+	.inst-top {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.72rem;
+		color: var(--ink);
+	}
+
+	.verdict {
+		font-size: 0.62rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.verdict.good {
+		color: var(--credit);
+	}
+
+	.verdict.warn {
+		color: var(--ember-soft);
+	}
+
+	.verdict.bad {
+		color: #d9603b;
+	}
+
+	.bar {
+		height: 5px;
+		margin-top: 0.25rem;
+		border-radius: 3px;
+		background: #232a33;
+		overflow: hidden;
+	}
+
+	.bar i {
+		display: block;
+		height: 100%;
+		transition: width 0.45s ease;
+	}
+
+	.bar i.good {
+		background: var(--credit);
+	}
+
+	.bar i.warn {
+		background: var(--ember-soft);
+	}
+
+	.bar i.bad {
+		background: #d9603b;
+	}
+
 	.collapse {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-top: 0.8rem;
+		margin-top: 0.7rem;
 		padding: 0.5rem 0.65rem;
 		border: 1px solid #7a3320;
 		border-radius: 8px;
 		background: rgba(201, 102, 58, 0.1);
-		font-size: 0.7rem;
+		font-size: 0.68rem;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--ember-soft);
@@ -314,32 +511,97 @@
 		font-size: 0.9rem;
 	}
 
-	.actions {
+	.capture-meter .bar {
+		margin-bottom: 0.15rem;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.4rem;
+		margin-top: 0.4rem;
+	}
+
+	.buy {
 		display: flex;
-		gap: 0.5rem;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.15rem;
+		min-height: 64px;
+		padding: 0.45rem 0.5rem;
+		border: 1px solid #2d3742;
+		border-radius: 8px;
+		background: #0e131a;
+		color: var(--ink);
+		text-align: left;
+		transition: transform 0.12s ease, border-color 0.2s ease;
+	}
+
+	.buy:active {
+		transform: scale(0.96);
+	}
+
+	.buy:disabled {
+		opacity: 0.38;
+	}
+
+	/* Affordable-looking but short of funds: still answers when pressed. */
+	.short {
+		border-color: #4a3428;
+		opacity: 0.6;
+	}
+
+	.buy-label {
+		font-size: 0.66rem;
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	.buy-effect {
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.56rem;
+		color: var(--ember-soft);
+	}
+
+	.buy-why {
+		font-size: 0.55rem;
+		line-height: 1.25;
+		color: #62707f;
+	}
+
+	.pushes {
+		grid-template-columns: 1fr 1fr;
 		margin-top: 0.7rem;
 	}
 
-	.bump {
-		display: inline-block;
-		animation: bump 0.32s ease-out;
+	.push {
+		min-height: 48px;
+		border-radius: 8px;
+		border: 1px solid var(--ember);
+		background: var(--ember);
+		color: #120d0a;
+		font-weight: 700;
+		font-size: 0.8rem;
+		letter-spacing: 0.04em;
 	}
 
-	@keyframes bump {
-		from {
-			transform: translateY(-3px) scale(1.06);
-			color: var(--ember-soft);
-		}
+	.push:nth-child(2) {
+		background: transparent;
+		color: var(--ember-soft);
+	}
+
+	.push:disabled {
+		opacity: 0.35;
 	}
 
 	.toast {
-		margin: 0.7rem 0 0;
+		margin: 0.5rem 0 0;
 		padding: 0.4rem 0.6rem;
 		border-radius: 6px;
 		background: rgba(77, 155, 107, 0.16);
 		border: 1px solid rgba(77, 155, 107, 0.5);
 		color: var(--credit);
-		font-size: 0.7rem;
+		font-size: 0.68rem;
 		animation: pop 0.18s ease-out;
 	}
 
@@ -356,46 +618,15 @@
 		}
 	}
 
-	button:active {
-		transform: scale(0.96);
+	.bump {
+		display: inline-block;
+		animation: bump 0.32s ease-out;
 	}
 
-	.buy {
-		flex: 1;
-		min-height: 44px;
-		border: 1px solid #2d3742;
-		border-radius: 8px;
-		background: transparent;
-		color: var(--ink-dim);
-		font-size: 0.62rem;
-		letter-spacing: 0.02em;
-	}
-
-	.buy:disabled {
-		opacity: 0.35;
-	}
-
-	.push {
-		flex: 1;
-		min-height: 44px;
-		border: 1px solid #2d3742;
-		border-radius: 8px;
-		background: transparent;
-		color: var(--ink);
-		font-size: 0.8rem;
-		font-weight: 600;
-	}
-
-	.push:first-child {
-		background: var(--ember);
-		border-color: var(--ember);
-		color: #120d0a;
-	}
-
-	.push:disabled {
-		opacity: 0.35;
-		background: transparent;
-		border-color: #2d3742;
-		color: var(--ink-dim);
+	@keyframes bump {
+		from {
+			transform: translateY(-3px) scale(1.06);
+			color: var(--ember-soft);
+		}
 	}
 </style>

@@ -5,19 +5,21 @@ async function ready(page: import('@playwright/test').Page) {
 	await page.waitForFunction(() => Boolean(window.__print?.ready()));
 }
 
-test('capture makes the true number real', async ({ page }) => {
+test('you always see the truth; capture hides it from the world', async ({ page }) => {
 	await ready(page);
 	await page.evaluate(() => window.__print!.select('Argentina'));
-	await expect(page.getByTestId('dossier-true')).toHaveText('not measured');
+
+	// The player is the rot: the real number is never hidden from them.
+	await expect(page.getByTestId('dossier-true')).not.toHaveText('');
+	await expect(page.getByTestId('dossier-hidden')).toHaveText(/Nothing hidden/);
 
 	// The button, not the hook: this is the verb the player actually has.
 	await page.getByTestId('capture-statistics').click();
 	await page.evaluate(() => window.__print!.advanceSeconds(2));
 
-	await expect(page.getByTestId('dossier-true')).not.toHaveText('not measured');
-	const published = await page.getByTestId('dossier-perceived').textContent();
-	const actual = await page.getByTestId('dossier-true').textContent();
-	expect(actual).not.toBe(published);
+	await expect(page.getByTestId('dossier-hidden')).not.toHaveText(/Nothing hidden/);
+	const hidden = await page.getByTestId('dossier-hidden').textContent();
+	expect(hidden).toMatch(/% of the truth is hidden/);
 });
 
 test('insight buys nodes and the node shows as owned', async ({ page }) => {

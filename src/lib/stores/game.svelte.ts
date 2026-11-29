@@ -5,7 +5,7 @@ import { statsFor } from '../game/content/stats';
 import { CAPTURE_COST, canCapture } from '../game/capture';
 import { canEvolve } from '../game/evolutions';
 import { canUseAbility } from '../game/abilities';
-import { canPush } from '../game/money';
+import { canPush, incomePerDay } from '../game/money';
 import { buildTradeLinks, type TradeLinks } from '../game/trade';
 import type { AbilityName, CaptureLevel, Command, CountryId, WorldState } from '../game/types';
 import { createWorld, worldFromContent } from '../game/world';
@@ -88,6 +88,11 @@ export class GameStore {
 				this.hasSave = true;
 			}
 		}
+	}
+
+	/** Billions the treasury gains each day at the current state. */
+	get incomePerDay(): number {
+		return incomePerDay($state.snapshot(this.world) as WorldState);
 	}
 
 	/**

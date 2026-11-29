@@ -452,6 +452,7 @@
 		oncapture={(level) => (selected ? game.capture(selected, level) : false)}
 		onability={(name) => (selected ? game.ability(name, selected) : false)}
 		money={game.availableMoney}
+		income={game.incomePerDay}
 		credibility={game.world.credibility}
 		lost={Boolean(selected && game.world.lost[selected])}
 		sheet={sheet}
