@@ -108,6 +108,7 @@
 
 	let root: HTMLDivElement | null = null;
 	let note = $state<{ text: string; ok: boolean } | null>(null);
+	let flashId = $state<string | null>(null);
 	let noteTimer: number | undefined;
 	let startY = 0;
 
@@ -121,12 +122,16 @@
 		if (root) root.scrollTop = 0;
 	});
 
-	function act(run: () => boolean, okText: string, failText: string): boolean {
+	function act(run: () => boolean, okText: string, failText: string, id: string): boolean {
 		const ok = run();
 		note = { text: ok ? okText : failText, ok };
-		navigator.vibrate?.(ok ? 8 : 18);
+		flashId = id;
+		navigator.vibrate?.(ok ? 12 : 24);
 		clearTimeout(noteTimer);
-		noteTimer = window.setTimeout(() => (note = null), 1800);
+		noteTimer = window.setTimeout(() => {
+			note = null;
+			flashId = null;
+		}, 1600);
 		return ok;
 	}
 </script>
@@ -235,7 +240,9 @@
 	<section class="money">
 		<div class="kv">
 			<span>Your treasury</span>
-			<b class="mono" data-testid="dossier-treasury">{billions(money)}</b>
+			{#key money}
+				<b class="mono bump" data-testid="dossier-treasury">{billions(money)}</b>
+			{/key}
 		</div>
 		<div class="kv">
 			<span>Income</span>
@@ -282,11 +289,13 @@
 					data-testid={`capture-${option.level}`}
 					disabled={dead || lost || country.capture + option.capture > 1}
 					class:short={money < option.money}
+					class:flash={flashId === `capture-${option.level}`}
 					onclick={() => {
 						act(
 							() => oncapture(option.level),
 							`${option.label}: +${Math.round(option.capture * 100)}% captured`,
-							'Not affordable, or that institution is already yours'
+							'Not affordable, or that institution is already yours',
+							`capture-${option.level}`
 						);
 					}}
 				>
@@ -307,11 +316,13 @@
 					data-testid={`ability-${option.name}`}
 					disabled={dead || lost}
 					class:short={credibility < option.credibility}
+					class:flash={flashId === `ability-${option.name}`}
 					onclick={() => {
 						act(
 							() => onability(option.name),
 							`${option.label}: ${option.effect}`,
-							'Not enough credibility for that'
+							'Not enough credibility for that',
+							`ability-${option.name}`
 						);
 					}}
 				>
@@ -330,11 +341,13 @@
 				data-testid={`push-${amount}`}
 				disabled={dead || lost}
 				class:short={amount > money}
+				class:flash={flashId === `push-${amount}`}
 				onclick={() => {
 					act(
 						() => onpush(amount),
 						`Printed $${amount}B into ${row.name}`,
-						'The treasury cannot cover that'
+						'The treasury cannot cover that',
+						`push-${amount}`
 					);
 				}}
 			>
@@ -676,8 +689,25 @@
 		transition: transform 0.12s ease, border-color 0.2s ease;
 	}
 
-	.buy:active {
-		transform: scale(0.96);
+	.buy:active,
+	.push:active {
+		transform: scale(0.95);
+	}
+
+	/* The pressed control itself answers, not just a message elsewhere. */
+	.flash {
+		animation: flash 0.45s ease-out;
+	}
+
+	@keyframes flash {
+		0% {
+			background-color: rgba(201, 102, 58, 0.55);
+			border-color: var(--ember-soft);
+			transform: scale(0.96);
+		}
+		100% {
+			transform: scale(1);
+		}
 	}
 
 	.buy:disabled {
@@ -734,19 +764,23 @@
 	}
 
 	.toast {
-		margin: 0.5rem 0 0;
+		position: sticky;
+		top: 0;
+		z-index: 5;
+		margin: 0.4rem 0 0;
 		padding: 0.4rem 0.6rem;
 		border-radius: 6px;
-		background: rgba(77, 155, 107, 0.16);
-		border: 1px solid rgba(77, 155, 107, 0.5);
-		color: var(--credit);
+		background: #122419;
+		border: 1px solid rgba(77, 155, 107, 0.65);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+		color: #8fd3aa;
 		font-size: 0.68rem;
 		animation: pop 0.18s ease-out;
 	}
 
 	.toast.bad {
-		background: rgba(201, 102, 58, 0.16);
-		border-color: rgba(201, 102, 58, 0.55);
+		background: #2a1a13;
+		border-color: rgba(201, 102, 58, 0.7);
 		color: var(--ember-soft);
 	}
 

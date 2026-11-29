@@ -43,7 +43,8 @@ export class GameStore {
 	private seed: number;
 	private accumulator = 0;
 	private links: TradeLinks = {};
-	private queue: Command[] = [];
+	// Reactive: the treasury display subtracts queued spend, so a press must redraw it.
+	private queue = $state<Command[]>([]);
 
 	constructor(seed = 1) {
 		this.seed = seed;
