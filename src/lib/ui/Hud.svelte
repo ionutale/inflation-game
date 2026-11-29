@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { percent } from '../format';
 	import type { WorldState } from '../game/types';
+	import { worldCpi } from '../game/world-view';
 
 	interface Props {
 		world: WorldState;
@@ -11,13 +12,7 @@
 
 	let { world, speed, onset, onhelp }: Props = $props();
 
-	/** What the world believes is happening, weighted by output. */
-	const cpi = $derived(
-		Object.values(world.countries).reduce(
-			(sum, c) => sum + c.perceivedInflation * c.gdpWeight,
-			0
-		)
-	);
+	const cpi = $derived(worldCpi(world));
 
 	const speeds = [0, 1, 2, 4] as const;
 </script>

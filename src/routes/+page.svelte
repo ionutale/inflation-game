@@ -407,7 +407,7 @@
 {/if}
 
 {#if help}
-	<StatHelp stat={help} onclose={() => (help = null)} />
+	<StatHelp stat={help} world={game.world} onclose={() => (help = null)} />
 {/if}
 
 {#if showTour}

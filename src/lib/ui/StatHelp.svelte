@@ -1,12 +1,44 @@
 <script lang="ts">
 	export type Stat = 'cpi' | 'credibility';
 
+	import type { WorldState } from '../game/types';
+	import { CPI_QUIET, CREDIBILITY_SAFE, worldCpi } from '../game/world-view';
+
 	interface Props {
 		stat: Stat;
+		world: WorldState;
 		onclose: () => void;
 	}
 
-	let { stat, onclose }: Props = $props();
+	let { stat, world, onclose }: Props = $props();
+
+	/**
+	 * Each stat is judged against a line, not a percentage: CPI wants to stay
+	 * under the quiet threshold, credibility wants to stay above the rate-shock
+	 * threshold. The meter shows where you are relative to that line.
+	 */
+	const reading = $derived(
+		stat === 'cpi'
+			? {
+					now: worldCpi(world),
+					target: CPI_QUIET,
+					label: 'under',
+					good: worldCpi(world) < CPI_QUIET,
+					// 0 at zero, 1 at three times the target and beyond.
+					position: Math.min(1, worldCpi(world) / (CPI_QUIET * 3)),
+					safeFrom: 1,
+					safeTo: CPI_QUIET / (CPI_QUIET * 3)
+				}
+			: {
+					now: world.credibility,
+					target: CREDIBILITY_SAFE,
+					label: 'above',
+					good: world.credibility > CREDIBILITY_SAFE,
+					position: Math.min(1, world.credibility / 100),
+					safeFrom: CREDIBILITY_SAFE / 100,
+					safeTo: 1
+				}
+	);
 
 	const copy = {
 		cpi: {
@@ -26,6 +58,10 @@
 	} as const;
 
 	const text = $derived(copy[stat]);
+
+	function format(value: number, kind: Stat): string {
+		return kind === 'cpi' ? `${value.toFixed(1)}%` : `${Math.round(value)}`;
+	}
 </script>
 
 <div class="help" data-testid="stat-help" role="dialog" aria-modal="true" aria-label={text.title}>
@@ -33,6 +69,32 @@
 		<p class="eyebrow">Stat</p>
 		<h2 data-testid="stat-help-title">{text.title}</h2>
 		<button data-testid="stat-help-close" aria-label="Close explanation" onclick={onclose}>✕</button>
+	</div>
+
+	<div class="gauge" data-testid="stat-help-gauge">
+		<div class="numbers">
+			<div>
+				<p class="label">Now</p>
+				<p class="now mono" data-testid="stat-help-now">{format(reading.now, stat)}</p>
+			</div>
+			<div class="target">
+				<p class="label">Target</p>
+				<p class="want mono" data-testid="stat-help-target"
+					>{reading.label} {format(reading.target, stat)}</p
+				>
+			</div>
+		</div>
+		<div class="meter">
+			<span
+				class="safe"
+				style:left="{Math.min(reading.safeFrom, reading.safeTo) * 100}%"
+				style:width="{Math.abs(reading.safeTo - reading.safeFrom) * 100}%"
+			></span>
+			<span class="marker" style:left="{reading.position * 100}%"></span>
+		</div>
+		<p class="verdict" class:good={reading.good} data-testid="stat-help-verdict">
+			{reading.good ? 'Inside the safe band.' : 'Outside the safe band — this is where the world starts reacting.'}
+		</p>
 	</div>
 
 	<p class="measures">{text.measures}</p>
@@ -94,6 +156,78 @@
 		background: transparent;
 		color: var(--ink-dim);
 		font-size: 1rem;
+	}
+
+	.gauge {
+		margin-top: 0.6rem;
+	}
+
+	.numbers {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 1rem;
+	}
+
+	.numbers .label {
+		margin: 0;
+		font-size: 0.55rem;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--ink-dim);
+	}
+
+	.now {
+		margin: 0.1rem 0 0;
+		font-size: 1.4rem;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.want {
+		margin: 0.1rem 0 0;
+		font-size: 0.95rem;
+		color: var(--credit);
+	}
+
+	.target {
+		text-align: right;
+	}
+
+	.meter {
+		position: relative;
+		height: 8px;
+		margin-top: 0.45rem;
+		border-radius: 4px;
+		background: #232a33;
+		overflow: hidden;
+	}
+
+	.safe {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		background: rgba(77, 155, 107, 0.35);
+	}
+
+	.marker {
+		position: absolute;
+		top: -2px;
+		width: 3px;
+		height: 12px;
+		border-radius: 2px;
+		background: var(--ember-soft);
+		transform: translateX(-1.5px);
+	}
+
+	.verdict {
+		margin: 0.35rem 0 0;
+		font-size: 0.68rem;
+		color: var(--ember-soft);
+	}
+
+	.verdict.good {
+		color: var(--credit);
 	}
 
 	.measures,
