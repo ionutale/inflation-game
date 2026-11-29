@@ -34,3 +34,12 @@ a {
 	font-family: 'IBM Plex Mono', ui-monospace, monospace;
 	font-variant-numeric: tabular-nums;
 }
+
+/* The player can switch motion off entirely; the sim does not care. */
+html.no-motion *,
+html.no-motion *::before,
+html.no-motion *::after {
+	animation-duration: 0.001ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0.001ms !important;
+}

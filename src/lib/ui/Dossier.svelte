@@ -4,6 +4,8 @@
 	import type { CountryState } from '../game/types';
 	import { SHEET_HEIGHT, nextSheet, type SheetState } from './sheet';
 	import { phaseProgress } from '../game/phases';
+	import { sfx } from '../audio/sound';
+	import { buzz } from '../haptics';
 
 	interface Props {
 		row: CountryRow;
@@ -126,7 +128,8 @@
 		const ok = run();
 		note = { text: ok ? okText : failText, ok };
 		flashId = id;
-		navigator.vibrate?.(ok ? 12 : 24);
+		sfx(ok ? 'confirm' : 'refuse');
+		buzz(ok ? 12 : 24);
 		clearTimeout(noteTimer);
 		noteTimer = window.setTimeout(() => {
 			note = null;

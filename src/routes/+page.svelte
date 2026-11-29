@@ -28,6 +28,9 @@
 	import Onboarding from '../lib/ui/Onboarding.svelte';
 	import StatHelp from '../lib/ui/StatHelp.svelte';
 	import { keepAwake } from '../lib/wakelock';
+	import SettingsPanel from '../lib/ui/Settings.svelte';
+	import { loadSettings, type Settings } from '../lib/settings';
+	import { configureAudio, sfx, startBed, stopBed } from '../lib/audio/sound';
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import { isDoubleTap } from '../lib/ui/tap';
 	import Ticker from '../lib/ui/Ticker.svelte';
@@ -53,6 +56,10 @@
 	let showTour = $state(false);
 	let sheet = $state<'peek' | 'half' | 'full'>('half');
 	let help = $state<'cpi' | 'credibility' | null>(null);
+	let settings = $state<Settings>(loadSettings());
+	let showSettings = $state(false);
+	let seenEvents = 0;
+	let wasScared = false;
 	let releaseWake: (() => void) | null = null;
 	const latestEvent = $derived(game.world.events.at(-1) ?? null);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
@@ -236,6 +243,14 @@
 		downPoint = null;
 	}
 
+	function applySettings(next: Settings): void {
+		settings = next;
+		configureAudio(next);
+		document.documentElement.classList.toggle('no-motion', !next.motion);
+		if (next.music && game.started && !game.world.outcome) startBed();
+		if (!next.music) stopBed();
+	}
+
 	// Keep the screen on for the length of a run, and let it sleep again after.
 	$effect(() => {
 		const playing = game.started && !game.world.outcome;
@@ -247,6 +262,7 @@
 	});
 
 	onMount(() => {
+		applySettings(settings);
 		let observer: ResizeObserver | null = null;
 		let resolution: MediaQueryList | null = null;
 
@@ -325,7 +341,17 @@
 			lastFrame = now;
 			const before = game.world.day;
 			game.advanceBy(elapsed);
-			if (game.world.day !== before) draw();
+			if (game.world.day !== before) {
+				draw();
+				if (game.world.events.length > seenEvents) {
+					seenEvents = game.world.events.length;
+					sfx('phase');
+				}
+				const scared = game.world.credibility < 40;
+				if (scared && !wasScared) sfx('alarm');
+				wasScared = scared;
+			}
+			if (game.world.outcome) stopBed();
 			pumpId = requestAnimationFrame(pump);
 		};
 		pumpId = requestAnimationFrame(pump);
@@ -378,6 +404,12 @@
 	{#if game.started && !game.world.outcome && !showTour}
 	<Ticker line={tickerLine(game.world)} />
 	<button class="news" data-testid="open-news" onclick={() => (showNews = true)}>NEWS</button>
+	<button
+		class="news gear"
+		data-testid="open-settings"
+		aria-label="Settings"
+		onclick={() => (showSettings = true)}
+	>⚙</button>
 {/if}
 
 {#if !game.world.outcome}
@@ -397,13 +429,32 @@
 		onstart={(origin, country) => {
 			game.begin(origin, country);
 			showTour = !hasOnboarded();
+			if (settings.music) startBed();
 		}}
-		onresume={() => game.resume()}
+		onresume={() => {
+			game.resume();
+			if (settings.music) startBed();
+		}}
 	/>
 {/if}
 
 {#if game.world.pactDays !== null}
 	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>
+{/if}
+
+{#if showSettings}
+	<SettingsPanel
+		settings={settings}
+		onchange={applySettings}
+		onclose={() => (showSettings = false)}
+		onrestart={() => {
+			stopBed();
+			game.restart();
+			selected = null;
+			showSettings = false;
+			draw();
+		}}
+	/>
 {/if}
 
 {#if help}
@@ -497,6 +548,14 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		white-space: nowrap;
+	}
+
+	.news.gear {
+		left: auto;
+		right: 0.75rem;
+		top: calc(7.6rem + env(safe-area-inset-top));
+		min-width: 44px;
+		font-size: 0.9rem;
 	}
 
 	.news {
