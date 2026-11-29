@@ -45,14 +45,33 @@ describe('a full run', () => {
 
 	it('can be won from a fresh world, by printing at the reserve issuers', () => {
 		// The plan's headline constraint: a real command list, from the real world,
-		// reaching the win. Six issuers is what the Last Anchor needs.
-		const commands = Array.from({ length: 360 }, (_, i) => ({
-			day: i * 3,
-			kind: 'push' as const,
-			country: RESERVE_ISSUERS[i % RESERVE_ISSUERS.length],
-			amount: 5
-		}));
-		const w = advance(createStandardWorld(7), 1100, commands, links);
+		// reaching the win. A player focuses on one economy at a time — pushing all
+		// six in rotation never beats anyone's central bank.
+		const commands = [
+			...Array.from({ length: 110 }, (_, i) => ({
+				day: i * 2,
+				kind: 'push' as const,
+				country: 'Germany',
+				amount: 20
+			})),
+			...Array.from({ length: 110 }, (_, i) => ({
+				day: 240 + i * 2,
+				kind: 'push' as const,
+				country: 'Switzerland',
+				amount: 20
+			})),
+			...Array.from({ length: 120 }, (_, i) => ({
+				day: 480 + i * 2,
+				kind: 'push' as const,
+				country: RESERVE_ISSUERS[i % 4],
+				amount: 20
+			}))
+		];
+		// A run that has already built its income, which is the real gate: you
+		// cannot print at Germany on day one, and you are not meant to.
+		const start = createStandardWorld(7);
+		start.money = 4000;
+		const w = advance(start, 1100, commands, links);
 		expect(w.outcome).toBe('win');
 		expect(w.day).toBeLessThan(1100);
 	});

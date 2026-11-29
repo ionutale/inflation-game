@@ -24,7 +24,7 @@ export function respondOnce(state: WorldState, defaultedThisTick: string[] = [])
 		for (const [id, country] of Object.entries(next.countries)) {
 			// A currency that no longer exists cannot be tightened.
 			if (country.phase === 'fallen' || next.lost[id]) continue;
-			country.trueInflation *= 1 - 0.02 * severity;
+			country.trueInflation *= 1 - 0.01 * severity;
 			country.unrest = Math.min(1, country.unrest + 0.002 * severity);
 		}
 	}
