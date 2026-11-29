@@ -10,7 +10,9 @@ const STARTING_CREDIBILITY = 92;
 function pressureFor(stats: CountryStats): number {
 	const fromInflation = stats.startingInflation * 0.004;
 	const fromDebt = (Math.max(0, stats.debtToGdp - 60) / 100) * 0.05;
-	return Math.min(0.85, fromInflation + fromDebt);
+	// Capped below the run threshold: no country opens in a crisis, so nothing
+	// can cascade before the player touches it.
+	return Math.min(0.7, fromInflation + fromDebt);
 }
 
 export function createWorld(options: {
@@ -57,6 +59,7 @@ export function createWorld(options: {
 		insight: 0,
 		lost: {},
 		evolutions: [],
+		claimed: [],
 		pactDays: null,
 		outcome: null,
 		deniabilityUntil: 0,

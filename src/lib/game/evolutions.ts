@@ -44,3 +44,16 @@ export function canEvolve(state: WorldState, id: string): boolean {
 	if (definition.requires && !owned(state, definition.requires)) return false;
 	return state.insight >= definition.cost && state.credibility >= definition.credibilityCost;
 }
+
+
+/** One plain sentence per node, so a purchase can be understood before it is made. */
+export function describeEffect(effect: Evolution['effect']): string {
+	const parts: string[] = [];
+	const pct = (n: number) => `${Math.round(n * 100)}%`;
+	if (effect.push) parts.push(`printing hits ${pct(effect.push)} harder`);
+	if (effect.spread) parts.push(`contagion travels ${pct(effect.spread)} further`);
+	if (effect.indexation) parts.push(`wages compound ${pct(effect.indexation)} faster`);
+	if (effect.conceal) parts.push(`hides ${pct(effect.conceal)} more of the truth`);
+	if (effect.shield) parts.push(`credibility erodes ${pct(effect.shield)} slower`);
+	return parts.length ? parts.join(' · ') : 'no direct effect';
+}

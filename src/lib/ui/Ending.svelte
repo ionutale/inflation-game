@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headlineFor } from '../game/headlines';
 	import type { Outcome, WorldState } from '../game/types';
 
 	interface Props {
@@ -25,6 +26,13 @@
 	} as const;
 
 	const text = $derived(copy[outcome]);
+	const headlines = $derived(
+		[...world.events]
+			.reverse()
+			.slice(0, 3)
+			.map((event) => headlineFor(world, event))
+	);
+
 	const collapsed = $derived(
 		Object.values(world.countries).filter((c) => c.phase === 'default' || c.phase === 'fallen')
 			.length
@@ -36,13 +44,34 @@
 	<h2 data-testid="ending-title">{text.title}</h2>
 	<p class="line" data-testid="ending-line">{text.line}</p>
 
+	{#if headlines.length > 0}
+		<ul class="headlines" data-testid="ending-headlines">
+			{#each headlines as line (line)}
+				<li>{line}</li>
+			{/each}
+		</ul>
+	{/if}
+
 	<dl>
 		<div><dt>Countries bankrupt</dt><dd class="mono">{collapsed}</dd></div>
 		<div><dt>Credibility left</dt><dd class="mono">{Math.round(world.credibility)}</dd></div>
 		<div><dt>Currency abandoned</dt><dd class="mono">{Object.values(world.lost).filter(Boolean).length}</dd></div>
 	</dl>
 
-	<button data-testid="ending-restart" onclick={onrestart}>Print again</button>
+	<div class="actions">
+		<button
+			class="share"
+			data-testid="ending-share"
+			onclick={() => {
+				const payload = `${text.title} — ${collapsed} countries bankrupt by day ${world.day} in Inflation Game.`;
+				if (navigator.share) void navigator.share({ title: text.title, text: payload }).catch(() => {});
+				else void navigator.clipboard?.writeText(payload).catch(() => {});
+			}}
+		>
+			Share the front page
+		</button>
+		<button data-testid="ending-restart" onclick={onrestart}>Print again</button>
+	</div>
 </div>
 
 <style>
@@ -104,8 +133,33 @@
 		font-weight: 600;
 	}
 
-	button {
+	.headlines {
+		margin: 0.4rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.85rem;
+		line-height: 1.3;
+	}
+
+	.headlines li {
+		padding: 0.3rem 0;
+		border-top: 1px solid #cfc7b6;
+	}
+
+	.actions {
+		display: flex;
+		gap: 0.5rem;
 		margin-top: 1rem;
+	}
+
+	.share {
+		background: #15140f;
+		color: var(--paper);
+	}
+
+	button {
+		flex: 1;
+		margin-top: 0;
 		min-height: 48px;
 		border: 2px solid #15140f;
 		background: transparent;

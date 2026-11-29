@@ -5,6 +5,7 @@ import { statsFor } from '../game/content/stats';
 import { CAPTURE_COST, canCapture } from '../game/capture';
 import { canEvolve } from '../game/evolutions';
 import { canUseAbility } from '../game/abilities';
+import { objectives } from '../game/objectives';
 import { canPush, incomePerDay } from '../game/money';
 import { buildTradeLinks, type TradeLinks } from '../game/trade';
 import type { AbilityName, CaptureLevel, Command, CountryId, WorldState } from '../game/types';
@@ -89,6 +90,20 @@ export class GameStore {
 				this.hasSave = true;
 			}
 		}
+	}
+
+	/** Pays out an objective once, in insight. */
+	claimObjective(id: string): boolean {
+		const world = $state.snapshot(this.world) as WorldState;
+		if (world.claimed.includes(id)) return false;
+		const objective = objectives(world).find((o) => o.id === id);
+		if (!objective?.done) return false;
+		this.world = {
+			...world,
+			insight: world.insight + objective.reward,
+			claimed: [...world.claimed, id]
+		};
+		return true;
 	}
 
 	/** Billions the treasury gains each day at the current state. */

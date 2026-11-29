@@ -40,3 +40,13 @@ describe('evolutions', () => {
 		expect(canEvolve({ ...state, insight: 10, evolutions: ['deficit-spending'] }, 'deficit-spending')).toBe(false);
 	});
 });
+
+describe('effect copy', () => {
+	it('describes each node in plain words', async () => {
+		const { describeEffect, EVOLUTIONS } = await import('./evolutions');
+		for (const node of EVOLUTIONS) {
+			expect(describeEffect(node.effect)).not.toContain('undefined');
+			expect(describeEffect(node.effect).length).toBeGreaterThan(4);
+		}
+	});
+});

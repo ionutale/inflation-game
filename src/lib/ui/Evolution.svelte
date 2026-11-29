@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { EVOLUTIONS, canEvolve, owned } from '../game/evolutions';
+	import { EVOLUTIONS, canEvolve, describeEffect, owned } from '../game/evolutions';
 	import type { WorldState } from '../game/types';
 
 	interface Props {
@@ -40,7 +40,10 @@
 						aria-pressed={has}
 						onclick={() => onbuy(node.id)}
 					>
-						<span class="name">{node.name}</span>
+						<span class="text">
+							<span class="name">{node.name}</span>
+							<span class="effect">{describeEffect(node.effect)}</span>
+						</span>
 						<span class="cost mono" data-testid={`node-${node.id}-cost`}>
 							{has ? '✓' : node.cost}
 						</span>
@@ -86,7 +89,7 @@
 
 	button {
 		min-width: 44px;
-		min-height: 44px;
+		min-height: 52px;
 		border: 0;
 		background: transparent;
 		color: var(--ink-dim);
@@ -120,7 +123,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.35rem;
-		min-height: 44px;
+		min-height: 52px;
 		padding: 0 0.5rem;
 		border: 1px solid #232a33;
 		border-radius: 6px;
@@ -140,9 +143,27 @@
 		opacity: 1;
 	}
 
+	.text {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		min-width: 0;
+	}
+
 	.name {
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.effect {
+		font-size: 0.52rem;
+		line-height: 1.25;
+		color: #62707f;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 
 	.cost {

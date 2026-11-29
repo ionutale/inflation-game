@@ -4,6 +4,7 @@ import {
 	INDEXATION_DECAY,
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
+	MAX_PUSH_INFLATION,
 	PRICE_DRIFT,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
@@ -44,7 +45,13 @@ export function tickCountry(
 	const active = state.day < c.pushedUntil || pushed > 0;
 
 	const spiral = c.wageIndexation * (1 + mods.indexation) * c.trueInflation * INDEXATION_FEEDBACK;
-	const printed = pushed > 0 ? (pushed * PUSH_TO_INFLATION * (1 + mods.push)) / (share * 100) : 0;
+	const printed =
+		pushed > 0
+			? Math.min(
+					MAX_PUSH_INFLATION * (1 + mods.push),
+					(pushed * PUSH_TO_INFLATION * (1 + mods.push)) / (share * 100)
+				)
+			: 0;
 	// Both forces are proportional to the inflation rate, so the country's fate is
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
@@ -78,6 +85,11 @@ export function tickCountry(
 	const reserves = Math.max(0, c.reserves - RESERVE_DRAIN * drain);
 	const unrest = clamp(c.unrest + UNREST_RATE * (trueInflation / 100) * 0.05, 0, 1);
 
+	// A country in the streets cannot keep its institutions bought: unrest eats
+	// the concealment the player paid for.
+	const capture =
+		unrest > 0.7 ? Math.max(0, c.capture - 0.002) : c.capture;
+
 	// Indexation is earned: years of double-digit inflation write it into
 	// contracts, and it only unwinds slowly once prices are under control.
 	// Indexation is written into contracts only while someone is still printing.
@@ -98,6 +110,7 @@ export function tickCountry(
 		currencyPressure: pressure,
 		reserves,
 		unrest,
+		capture,
 		wageIndexation,
 		// Credibility is the world's, and it is settled in `advance` once per day.
 		collapseInDays: c.collapseInDays,

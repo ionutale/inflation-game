@@ -7,6 +7,9 @@
 /** Percent per day added to inflation at full wage indexation. */
 export const INDEXATION_FEEDBACK = 0.02;
 
+/** The most one day of printing can add, so tiny economies cannot be nuked. */
+export const MAX_PUSH_INFLATION = 25;
+
 /** Percentage points per day when a country's own output is pushed as money. */
 export const PUSH_TO_INFLATION = 40;
 

@@ -99,18 +99,18 @@ describe('Dossier', () => {
 
 	it('still answers when the store refuses, rather than going quiet', async () => {
 		setup({}, { money: 3, onpush: () => false });
-		await userEvent.click(screen.getByTestId('push-5'));
+		await userEvent.click(screen.getByTestId('push-big'));
 		expect(screen.getByTestId('dossier-note')).toHaveTextContent('cannot cover');
 	});
 
 	it('is disabled only when the country itself is gone', () => {
 		setup({}, { lost: true });
-		expect(screen.getByTestId('push-1')).toBeDisabled();
+		expect(screen.getByTestId('push-small')).toBeDisabled();
 	});
 
 	it('shows an abandoned currency as unusable', () => {
 		setup({}, { lost: true });
 		expect(screen.getByTestId('dossier-phase')).toHaveTextContent('currency abandoned');
-		expect(screen.getByTestId('push-1')).toBeDisabled();
+		expect(screen.getByTestId('push-small')).toBeDisabled();
 	});
 });

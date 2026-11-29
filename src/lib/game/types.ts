@@ -75,6 +75,8 @@ export interface WorldState {
 	/** Currency is dead in this country; it will never be yours or theirs again. */
 	lost: Record<CountryId, boolean>;
 	evolutions: string[];
+	/** Objectives whose reward has already been collected. */
+	claimed: string[];
 	/** Days left on the Pact, or null when no pact is forming. */
 	pactDays: number | null;
 	outcome: Outcome;

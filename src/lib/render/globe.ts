@@ -1,17 +1,29 @@
 import { geoGraticule10, geoPath } from 'd3-geo';
 import type { CountryGeometry } from './geometry';
 import { heatColor, heatEdge, type Heat } from './heat';
-import { countryFeature, createProjection, globeRadius, type View } from './projection';
+import { countryCentroid, countryFeature, createProjection, globeRadius, type View } from './projection';
 
 export interface GlobeOptions {
 	canvas: HTMLCanvasElement;
 	geometry: CountryGeometry[];
 }
 
+export interface GlobeEffect {
+	/** A country to ring, and when the ring started (ms). */
+	pulse?: { name: string; at: number } | null;
+	/** 0..1 — how frightened the world is. Tints the edges. */
+	scare?: number;
+}
+
 export interface Globe {
 	/** Sizes the backing store. The CSS box belongs to CSS, never to this call. */
 	resize(width: number, height: number, dpr: number): void;
-	draw(view: View, selection: string | null, heat: (name: string) => Heat): void;
+	draw(
+		view: View,
+		selection: string | null,
+		heat: (name: string) => Heat,
+		effect?: GlobeEffect
+	): void;
 	destroy(): void;
 }
 
@@ -56,7 +68,12 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 		ctx.fill();
 	}
 
-	function draw(view: View, selection: string | null, heat: (name: string) => Heat): void {
+	function draw(
+		view: View,
+		selection: string | null,
+		heat: (name: string) => Heat,
+		effect: GlobeEffect = {}
+	): void {
 		if (!context || width === 0) return;
 		const ctx = context;
 
@@ -97,6 +114,40 @@ export function createGlobe({ canvas, geometry }: GlobeOptions): Globe {
 			ctx.stroke();
 		}
 		ctx.restore();
+
+		// A ring where the player just acted, so the map answers the press.
+		if (effect.pulse) {
+			const country = geometry.find((g) => g.name === effect.pulse!.name);
+			if (country) {
+				const centre = countryCentroid(view, country);
+				const age = Math.min(1, (performance.now() - effect.pulse.at) / 700);
+				if (centre.visible && age < 1) {
+					ctx.beginPath();
+					ctx.arc(centre.x, centre.y, 8 + age * 70, 0, Math.PI * 2);
+					ctx.strokeStyle = `rgba(246, 201, 168, ${0.7 * (1 - age)})`;
+					ctx.lineWidth = 2.5 * (1 - age) + 0.5;
+					ctx.stroke();
+				}
+			}
+		}
+
+		// And the world's fear as a vignette: the edges close in.
+		const scare = effect.scare ?? 0;
+		if (scare > 0.01) {
+			const radius = Math.max(width, height);
+			const vignette = ctx.createRadialGradient(
+				width / 2,
+				height / 2,
+				radius * 0.35,
+				width / 2,
+				height / 2,
+				radius * 0.75
+			);
+			vignette.addColorStop(0, 'rgba(201, 102, 58, 0)');
+			vignette.addColorStop(1, `rgba(201, 102, 58, ${0.28 * scare})`);
+			ctx.fillStyle = vignette;
+			ctx.fillRect(0, 0, width, height);
+		}
 	}
 
 	function destroy(): void {

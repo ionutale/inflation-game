@@ -84,6 +84,11 @@
 		return value < 0.35 ? 'bad' : value < 0.6 ? 'warn' : 'good';
 	}
 
+	const stakes = $derived([
+		Math.max(1, Math.round(country.gdpWeight * 1000 * 0.01)),
+		Math.max(2, Math.round(country.gdpWeight * 1000 * 0.05))
+	]);
+
 	const institutions = $derived([
 		{
 			label: 'Central bank',
@@ -98,6 +103,16 @@
 			word: word(country.pressFreedom, ['muted', 'constrained', 'open', 'free']),
 			tone: tone(country.pressFreedom),
 			hint: 'High makes your concealment less effective.'
+		},
+		{
+			label: 'Unrest',
+			value: country.unrest,
+			word: word(country.unrest, ['quiet', 'restless', 'protesting', 'rioting']),
+			tone: (country.unrest < 0.35 ? 'good' : country.unrest < 0.6 ? 'warn' : 'bad') as
+				| 'good'
+				| 'warn'
+				| 'bad',
+			hint: 'Past 70% the streets start undoing your capture.'
 		},
 		{
 			label: 'Corruption',
@@ -337,11 +352,12 @@
 		</div>
 	</section>
 
+	<p class="hint pushes-hint">Bigger economies need bigger pushes — the stake is sized to the country.</p>
 	<div class="grid pushes">
-		{#each [1, 5] as amount (amount)}
+		{#each stakes as amount, index (amount)}
 			<button
 				class="push"
-				data-testid={`push-${amount}`}
+				data-testid={index === 0 ? 'push-small' : 'push-big'}
 				disabled={dead || lost}
 				class:short={amount > money}
 				class:flash={flashId === `push-${amount}`}
@@ -743,7 +759,11 @@
 
 	.pushes {
 		grid-template-columns: 1fr 1fr;
-		margin-top: 0.7rem;
+		margin-top: 0.4rem;
+	}
+
+	.pushes-hint {
+		margin-top: 0.6rem;
 	}
 
 	.push {

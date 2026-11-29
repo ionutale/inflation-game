@@ -30,6 +30,8 @@
 	import { keepAwake } from '../lib/wakelock';
 	import SettingsPanel from '../lib/ui/Settings.svelte';
 	import { loadSettings, type Settings } from '../lib/settings';
+	import Objectives from '../lib/ui/Objectives.svelte';
+	import { objectives } from '../lib/game/objectives';
 	import { configureAudio, sfx, startBed, stopBed } from '../lib/audio/sound';
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import { isDoubleTap } from '../lib/ui/tap';
@@ -58,8 +60,15 @@
 	let help = $state<'cpi' | 'credibility' | null>(null);
 	let settings = $state<Settings>(loadSettings());
 	let showSettings = $state(false);
+	let showObjectives = $state(false);
+	const missions = $derived(objectives(game.world));
+	const claimable = $derived(
+		missions.some((o) => o.done && !game.world.claimed.includes(o.id))
+	);
 	let seenEvents = 0;
 	let wasScared = false;
+	let pulse = $state<{ name: string; at: number } | null>(null);
+	let pulseId = 0;
 	let releaseWake: (() => void) | null = null;
 	const latestEvent = $derived(game.world.events.at(-1) ?? null);
 	let selectedRow = $derived(COUNTRIES.find((c: CountryRow) => c.name === selected) ?? null);
@@ -73,9 +82,30 @@
 	let lastMove: { x: number; y: number; t: number } | null = null;
 
 	function draw(): void {
-		globe?.draw(view, selected, (name) =>
-			heatFor(game.world.countries[name]?.perceivedInflation ?? 0)
+		const scare = Math.max(0, Math.min(1, (40 - game.world.credibility) / 40));
+		globe?.draw(
+			view,
+			selected,
+			(name) => heatFor(game.world.countries[name]?.perceivedInflation ?? 0),
+			{ pulse, scare }
 		);
+	}
+
+	/** Ring the country that was just acted on, then redraw until the ring fades. */
+	function startPulse(name: string): void {
+		pulse = { name, at: performance.now() };
+		if (pulseId) cancelAnimationFrame(pulseId);
+		const started = pulse.at;
+		const tick = (now: number) => {
+			draw();
+			if (now - started < 720) pulseId = requestAnimationFrame(tick);
+			else {
+				pulseId = 0;
+				pulse = null;
+				draw();
+			}
+		};
+		pulseId = requestAnimationFrame(tick);
 	}
 
 	/** One paint per frame, however many pointer moves arrive. */
@@ -405,6 +435,16 @@
 	<Ticker line={tickerLine(game.world)} />
 	<button class="news" data-testid="open-news" onclick={() => (showNews = true)}>NEWS</button>
 	<button
+		class="news missions"
+		data-testid="open-objectives"
+		onclick={() => {
+			sfx('ui');
+			showObjectives = true;
+		}}
+	>
+		MISSIONS{#if claimable}<span class="pip" aria-label="reward ready"></span>{/if}
+	</button>
+	<button
 		class="news gear"
 		data-testid="open-settings"
 		aria-label="Settings"
@@ -440,6 +480,17 @@
 
 {#if game.world.pactDays !== null}
 	<div class="pact" data-testid="pact">The Pact signs in {game.world.pactDays} days</div>
+{/if}
+
+{#if showObjectives}
+	<Objectives
+		list={missions}
+		claimed={game.world.claimed}
+		onclaim={(id) => {
+			if (game.claimObjective(id)) sfx('confirm');
+		}}
+		onclose={() => (showObjectives = false)}
+	/>
 {/if}
 
 {#if showSettings}
@@ -499,8 +550,18 @@
 	<Dossier
 		row={selectedRow}
 		country={game.world.countries[selectedRow.name]}
-		onpush={(amount) => (selected ? game.push(selected, amount) : false)}
-		oncapture={(level) => (selected ? game.capture(selected, level) : false)}
+		onpush={(amount) => {
+			if (!selected) return false;
+			const ok = game.push(selected, amount);
+			if (ok) startPulse(selected);
+			return ok;
+		}}
+		oncapture={(level) => {
+			if (!selected) return false;
+			const ok = game.capture(selected, level);
+			if (ok) startPulse(selected);
+			return ok;
+		}}
 		onability={(name) => (selected ? game.ability(name, selected) : false)}
 		money={game.availableMoney}
 		income={game.incomePerDay}
@@ -548,6 +609,20 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		white-space: nowrap;
+	}
+
+	.news.missions {
+		top: calc(7.6rem + env(safe-area-inset-top));
+	}
+
+	.pip {
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-left: 5px;
+		border-radius: 50%;
+		background: var(--ember-soft);
+		vertical-align: middle;
 	}
 
 	.news.gear {

@@ -75,3 +75,11 @@ describe('tickCountry', () => {
 		expect(small.trueInflation).toBeGreaterThan(large.trueInflation);
 	});
 });
+
+describe('push limits', () => {
+	it('cannot nuke a tiny economy in one tick', () => {
+		const tiny = base({ trueInflation: 5 });
+		const after = tickCountry(tiny, 0.0001, world, 5);
+		expect(after.trueInflation).toBeLessThan(5 + 30);
+	});
+});
