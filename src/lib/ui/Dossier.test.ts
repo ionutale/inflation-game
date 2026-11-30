@@ -80,6 +80,28 @@ describe('Dossier', () => {
 		expect(screen.queryByTestId('dossier-premium')).not.toBeInTheDocument();
 	});
 
+	it('shows what the bank believes, charges and owes', () => {
+		setup({
+			expectedInflation: 48,
+			policyRate: 12,
+			debtToGdp: 118,
+			currencyPressure: 0.4,
+			cbIndependence: 0.8
+		});
+		expect(screen.getByTestId('dossier-expected')).toHaveTextContent('48%');
+		expect(screen.getByTestId('dossier-policy')).toHaveTextContent('12%');
+		expect(screen.getByTestId('dossier-real')).toHaveTextContent('−36%');
+		expect(screen.getByTestId('dossier-debt')).toHaveTextContent('118%');
+		expect(screen.getByTestId('dossier-interest')).toHaveTextContent('%');
+		expect(screen.queryByTestId('dossier-captured')).not.toBeInTheDocument();
+	});
+
+	it('says the bank has been captured when it has', () => {
+		setup({ expectedInflation: 200, policyRate: 5, cbIndependence: 0.35 });
+		expect(screen.getByTestId('dossier-captured')).toHaveTextContent('captured');
+		expect(screen.getByTestId('dossier-real')).toHaveTextContent('−195%');
+	});
+
 	it('shows the official lie when a peg is defended', () => {
 		setup({ fx: 120, officialFx: 100, fxRegime: 'peg' });
 		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('peg');

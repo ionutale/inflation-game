@@ -58,6 +58,21 @@ export function inflationTax(expected: number): number {
 	return rate * MONEY_BASE * Math.exp(-CAGAN * rate);
 }
 
+/** Extra interest a country pays for its debt and its currency pressure. */
+export function riskPremium(country: CountryState): number {
+	const debt = clamp(finite(country.debtToGdp), 0, DEBT_MAX);
+	return (
+		Math.max(0, debt - 60) * DEBT_RISK +
+		Math.max(0, Math.min(1, finite(country.currencyPressure))) * PRESSURE_RISK
+	);
+}
+
+/** The nominal interest bill, percent of GDP per year. */
+export function interestBurden(country: CountryState): number {
+	const debt = clamp(finite(country.debtToGdp), 0, DEBT_MAX);
+	return (debt * (Math.max(0, finite(country.policyRate)) + riskPremium(country))) / 100;
+}
+
 /** One day of beliefs, rates and debt. */
 export function stepMacro(country: CountryState, credibility: number): CountryState {
 	const target = expectationTarget(country, credibility);
@@ -69,9 +84,7 @@ export function stepMacro(country: CountryState, credibility: number): CountrySt
 	const real = realRateOf(policy, expected);
 
 	const debt = clamp(finite(country.debtToGdp), 0, DEBT_MAX);
-	const risk =
-		Math.max(0, debt - 60) * DEBT_RISK +
-		Math.max(0, Math.min(1, finite(country.currencyPressure))) * PRESSURE_RISK;
+	const risk = riskPremium(country);
 
 	const seigniorage = inflationTax(expected);
 	const primary = PRIMARY_DEFICIT * (1 - clamp(finite(country.fiscalRoom), 0, 1));

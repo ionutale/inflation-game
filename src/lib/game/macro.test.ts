@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	expectationTarget,
 	inflationTax,
+	interestBurden,
 	policyFor,
 	realRateOf,
 	stepMacro
@@ -118,6 +119,12 @@ describe('the fiscal step', () => {
 		});
 		const next = stepMacro(c, 50);
 		expect(next.debtToGdp).toBeLessThan(120);
+	});
+
+	it('charges more interest as debt and pressure rise', () => {
+		const heavy = base({ debtToGdp: 160, policyRate: 20, currencyPressure: 0.8 });
+		const light = base({ debtToGdp: 40, policyRate: 20, currencyPressure: 0.1 });
+		expect(interestBurden(heavy)).toBeGreaterThan(interestBurden(light));
 	});
 
 	it('keeps debt bounded and finite', () => {

@@ -5,6 +5,7 @@
 	import type { CountryState } from '../game/types';
 	import { phaseProgress } from '../game/phases';
 	import { premiumOf } from '../game/fx';
+	import { interestBurden } from '../game/macro';
 	import { sfx } from '../audio/sound';
 	import { buzz } from '../haptics';
 	import { countUp, motionTime } from './motion';
@@ -71,6 +72,8 @@
 	const fxChange = $derived(Math.round((1 - 100 / Math.max(1, country.fx)) * 100));
 	const premium = $derived(Math.round(premiumOf(country) * 100));
 	const dollarization = $derived(Math.round(country.dollarization * 100));
+	const realRate = $derived(Math.round(country.policyRate - country.expectedInflation));
+	const interest = $derived(interestBurden(country).toFixed(1));
 
 	/** How much of the truth the world is not being told. */
 	const hidden = $derived(
@@ -316,6 +319,25 @@
 		{/if}
 	</section>
 
+	<section class="money">
+		<h3>Money</h3>
+		<p class="fx-line" data-testid="dossier-money">
+			<span data-testid="dossier-expected">Expected <b class="mono">{Math.round(country.expectedInflation)}%</b></span>
+			<span aria-hidden="true"> · </span>
+			<span data-testid="dossier-policy">Policy <b class="mono">{Math.round(country.policyRate)}%</b></span>
+			<span class="real" data-testid="dossier-real">
+				(real {realRate < 0 ? '−' : ''}{Math.abs(realRate)}%)
+			</span>
+			{#if country.cbIndependence <= 0.35}
+				<span class="regime captured" data-testid="dossier-captured">captured bank</span>
+			{/if}
+		</p>
+		<p class="hint">
+			Debt <b class="mono" data-testid="dossier-debt">{Math.round(country.debtToGdp)}%</b> of GDP ·
+			Interest <b class="mono" data-testid="dossier-interest">{interest}%</b> of GDP
+		</p>
+	</section>
+
 	<section class="collapse" class:lost>
 		<span>{lost ? 'No currency left' : dead ? 'Already gone' : 'Collapses in'}</span>
 		<b class="mono" data-testid="dossier-collapse">{dead || lost ? '—' : duration(country.collapseInDays)}</b>
@@ -492,6 +514,25 @@
 
 	.fx-line b {
 		font-size: 1.05rem;
+		color: var(--ember-soft);
+	}
+
+	.money .fx-line {
+		font-size: 0.72rem;
+		color: var(--ink-dim);
+	}
+
+	.money .fx-line b {
+		font-size: 0.78rem;
+	}
+
+	.real {
+		margin-left: 0.15rem;
+		color: var(--ink-dim);
+	}
+
+	.captured {
+		border-color: var(--ember);
 		color: var(--ember-soft);
 	}
 
