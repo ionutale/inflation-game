@@ -53,6 +53,7 @@
 	] as const;
 
 	const dead = $derived(country.phase === 'default' || country.phase === 'fallen');
+	const noCurrency = $derived(country.fxRegime === 'dollarized');
 
 	/** The whole road, so the player can see where this country is and what is next. */
 	const LADDER = [
@@ -387,13 +388,21 @@
 	</div>
 
 	<div class="footer">
-		<p class="hint pushes-hint">Bigger economies need bigger pushes — the stake is sized to the country.</p>
+		{#if noCurrency}
+			<p class="hint pushes-hint" data-testid="dossier-push-hint">
+				This economy has no currency of its own — your money has nothing to inflate.
+			</p>
+		{:else}
+			<p class="hint pushes-hint" data-testid="dossier-push-hint">
+				Bigger economies need bigger pushes — the stake is sized to the country.
+			</p>
+		{/if}
 	<div class="grid pushes">
 		{#each stakes as amount, index (amount)}
 			<button
 				class="push"
 				data-testid={index === 0 ? 'push-small' : 'push-big'}
-				disabled={dead || lost}
+				disabled={dead || lost || noCurrency}
 				class:short={amount > money}
 				class:flash={flashId === `push-${amount}` && note?.ok !== false}
 				class:refused={flashId === `push-${amount}` && note?.ok === false}

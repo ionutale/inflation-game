@@ -32,6 +32,12 @@ describe('money', () => {
 		);
 	});
 
+	it('refuses to print into an economy that uses someone else’s money', () => {
+		const state = { ...world(), money: 1000 };
+		expect(canPush(state, 'Ecuador', 1)).toBe(false);
+		expect(canPush(state, 'Argentina', 1)).toBe(true);
+	});
+
 	it('refuses a push that costs more than the treasury holds', () => {
 		const state = { ...world(), money: 1 };
 		expect(canPush(state, 'Brazil', 50)).toBe(false);

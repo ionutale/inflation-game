@@ -92,6 +92,13 @@ describe('Dossier', () => {
 		expect(screen.queryByTestId('dossier-premium')).not.toBeInTheDocument();
 	});
 
+	it('cannot be printed into when the economy uses someone else’s money', () => {
+		setup({ fxRegime: 'dollarized', dollarization: 1 });
+		expect(screen.getByTestId('push-small')).toBeDisabled();
+		expect(screen.getByTestId('push-big')).toBeDisabled();
+		expect(screen.getByTestId('dossier-push-hint')).toHaveTextContent('no currency of its own');
+	});
+
 	it('shows a dollarised economy as fully foreign', () => {
 		setup({ fx: 100, officialFx: 100, fxRegime: 'dollarized', dollarization: 1 });
 		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('dollarized');
