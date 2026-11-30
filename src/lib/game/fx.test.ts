@@ -31,6 +31,8 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	dollarization: 0,
 	depreciation: 0,
 	devaluation: 0,
+	expectedInflation: 3,
+	policyRate: 2,
 	fxRegime: 'float',
 	controls: false,
 	imfUntil: 0,

@@ -46,6 +46,10 @@ export interface CountryState {
 	depreciation: number;
 	/** Percentage points of a one-off devaluation still to reach prices. */
 	devaluation: number;
+	/** Annualised percent that wages and prices expect. */
+	expectedInflation: number;
+	/** Annualised percent the central bank charges. */
+	policyRate: number;
 	/** What this country can do with its own money. */
 	fxRegime: FxRegime;
 	/** Capital controls are on: this country's trade links are halved. */

@@ -37,6 +37,13 @@ describe('createWorld', () => {
 		}
 	});
 
+	it('opens with expectations at today’s inflation and a neutral rate', () => {
+		for (const c of Object.values(world().countries)) {
+			expect(c.expectedInflation, c.id).toBeCloseTo(c.trueInflation, 6);
+			expect(c.policyRate, c.id).toBe(2);
+		}
+	});
+
 	it('is deterministic for a seed', () => {
 		expect(JSON.stringify(world(5))).toBe(JSON.stringify(world(5)));
 		expect(JSON.stringify(world(5))).not.toBe(JSON.stringify(world(6)));

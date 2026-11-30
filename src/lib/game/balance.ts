@@ -149,3 +149,42 @@ export const FX_MAX = 1e6;
 
 /** Unrest per day per unit of parallel premium. */
 export const FX_PREMIUM_UNREST = 0.01;
+
+/** Daily speed at which expectations move toward their target (~2 weeks). */
+export const EXPECT_LEARNING = 0.06;
+
+/** The rate a calm central bank charges, annual percent. */
+export const NEUTRAL_RATE = 2;
+
+/** How hard the policy rate responds to the expected-inflation gap. */
+export const TAYLOR_SLOPE = 1.5;
+
+/** Nothing useful happens above this nominal rate. */
+export const POLICY_MAX = 200;
+
+/** Floor on the real-rate multiplier applied to stabilisation. */
+export const REAL_FLOOR = 0.25;
+
+/** Ceiling on the real-rate multiplier applied to stabilisation. */
+export const REAL_CAP = 2;
+
+/** Baseline primary deficit, percent of GDP per year. */
+export const PRIMARY_DEFICIT = 2;
+
+/** Real growth, percent per year, which erodes debt. */
+export const GROWTH = 2;
+
+/** Currency held by the public at zero expected inflation, percent of GDP. */
+export const MONEY_BASE = 15;
+
+/** Cagan sensitivity of money demand to expected inflation. */
+export const CAGAN = 2;
+
+/** Risk premium added to interest per point of debt above 60% of GDP. */
+export const DEBT_RISK = 0.02;
+
+/** Risk premium added to interest per unit of currency pressure. */
+export const PRESSURE_RISK = 2;
+
+/** Debt as a share of GDP cannot exceed this. */
+export const DEBT_MAX = 400;

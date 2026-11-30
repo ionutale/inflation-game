@@ -29,6 +29,8 @@ describe('persistence', () => {
 			delete (country as Partial<typeof country>).dollarization;
 			delete (country as Partial<typeof country>).depreciation;
 			delete (country as Partial<typeof country>).fxRegime;
+			delete (country as Partial<typeof country>).expectedInflation;
+			delete (country as Partial<typeof country>).policyRate;
 		}
 		delete (legacy as Partial<typeof legacy>).euroFx;
 		delete (legacy as Partial<typeof legacy>).openness;
@@ -44,6 +46,11 @@ describe('persistence', () => {
 			expect(c.depreciation).toBe(0);
 		}
 		expect(loaded.countries['Germany'].fxRegime).toBe('euro');
+		for (const c of Object.values(loaded.countries)) {
+			expect(Number.isFinite(c.expectedInflation)).toBe(true);
+			expect(c.expectedInflation).toBeCloseTo(c.trueInflation, 6);
+			expect(c.policyRate).toBe(2);
+		}
 		expect(loaded.countries['Argentina'].fxRegime).toBe('float');
 	});
 
