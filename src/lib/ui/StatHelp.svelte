@@ -80,8 +80,8 @@
 		<button data-testid="stat-help-close" aria-label="Close explanation" onclick={onclose}>✕</button>
 	</div>
 
-	<div class="gauge" data-testid="stat-help-gauge">
-		<div class="numbers">
+	<div class="gauge stagger-in" style:--i="0" data-testid="stat-help-gauge">
+		<div class="numbers stagger-in" style:--i="1">
 			<div>
 				<p class="label">Now</p>
 				<p class="now mono" data-testid="stat-help-now">{format(reading.now, stat)}</p>
@@ -101,7 +101,12 @@
 			></span>
 			<span class="marker" style:left="{reading.position * 100}%"></span>
 		</div>
-		<p class="verdict" class:good={reading.good} data-testid="stat-help-verdict">
+		<p
+		class="verdict stagger-in"
+		style:--i="2"
+		class:good={reading.good}
+		data-testid="stat-help-verdict"
+	>
 			{reading.good ? 'Inside the safe band.' : 'Outside the safe band — this is where the world starts reacting.'}
 		</p>
 	</div>
@@ -128,7 +133,7 @@
 		left: 0.75rem;
 		right: 0.75rem;
 		top: 50%;
-		transform: translateY(-50%);
+		translate: 0 -50%;
 		z-index: 45;
 		padding: 1rem 1.1rem 1.1rem;
 		border: 1px solid #2d3742;
@@ -227,6 +232,7 @@
 		border-radius: 2px;
 		background: var(--ember-soft);
 		transform: translateX(-1.5px);
+		transition: left var(--t-slow) var(--ease-out);
 	}
 
 	.verdict {

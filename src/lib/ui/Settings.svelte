@@ -84,7 +84,7 @@
 		left: 0.75rem;
 		right: 0.75rem;
 		top: 50%;
-		transform: translateY(-50%);
+		translate: 0 -50%;
 		z-index: 46;
 		padding: 1rem 1.1rem 1.1rem;
 		border: 1px solid #2d3742;

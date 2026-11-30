@@ -267,8 +267,12 @@
 
 	<section>
 		<h3>Institutions</h3>
-		{#each institutions as item (item.label)}
-			<div class="inst" data-testid={`inst-${item.label.toLowerCase().replace(' ', '-')}`}>
+		{#each institutions as item, index (item.label)}
+			<div
+				class="inst stagger-in"
+				style:--i={index}
+				data-testid={`inst-${item.label.toLowerCase().replace(' ', '-')}`}
+			>
 				<div class="inst-top">
 					<span>{item.label}</span>
 					<span class="verdict {item.tone}">{item.word}</span>
@@ -479,7 +483,7 @@
 		inset: 0 auto 0 0;
 		border-radius: 4px;
 		background: linear-gradient(90deg, #7a3320, var(--ember));
-		transition: width 0.5s ease;
+		transition: width var(--t-slow) var(--ease-out);
 	}
 
 	.tick {
@@ -590,7 +594,7 @@
 		display: block;
 		height: 100%;
 		background: linear-gradient(90deg, var(--ember), var(--ember-soft));
-		transition: width 0.4s ease;
+		transition: width var(--t-slow) var(--ease-out);
 	}
 
 	.gap-line {
@@ -672,7 +676,7 @@
 	.bar i {
 		display: block;
 		height: 100%;
-		transition: width 0.45s ease;
+		transition: width var(--t-slow) var(--ease-out);
 	}
 
 	.bar i.good {

@@ -67,6 +67,25 @@ a:focus-visible {
 	}
 }
 
+/* Rows assemble instead of appearing all at once. */
+@keyframes stagger-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+.stagger-in {
+	animation: stagger-in var(--t-base) var(--ease-out) both;
+	animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.stagger-in {
+		animation: none;
+	}
+}
+
 /* A refused action is a physical thing: the button shakes and stops. */
 @keyframes refuse {
 	0%,

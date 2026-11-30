@@ -38,9 +38,10 @@
 	<section>
 		<h2>Origin</h2>
 		<div class="origins">
-			{#each ORIGINS as option (option.id)}
+			{#each ORIGINS as option, index (option.id)}
 				<button
-					class="origin"
+					class="origin stagger-in"
+					style:--i={index}
 					data-testid={`origin-${option.id}`}
 					aria-pressed={origin === option.id}
 					onclick={() => (origin = option.id)}
@@ -55,9 +56,10 @@
 	<section>
 		<h2>Where it starts</h2>
 		<div class="countries">
-			{#each START_COUNTRIES as name (name)}
+			{#each START_COUNTRIES as name, index (name)}
 				<button
-					class="country"
+					class="country stagger-in"
+					style:--i={index}
 					data-testid={`start-${name}`}
 					aria-pressed={country === name}
 					onclick={() => (country = name)}

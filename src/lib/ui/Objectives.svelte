@@ -29,9 +29,14 @@
 		<button data-testid="objectives-close" aria-label="Close missions" onclick={onclose}>✕</button>
 	</header>
 
-	{#each list as objective (objective.id)}
+	{#each list as objective, index (objective.id)}
 		{@const taken = claimed.includes(objective.id)}
-		<div class="task" class:done={objective.done} data-testid={`objective-${objective.id}`}>
+		<div
+			class="task stagger-in"
+			style:--i={index}
+			class:done={objective.done}
+			data-testid={`objective-${objective.id}`}
+		>
 			<div class="top">
 				<b>{objective.title}</b>
 				<span class="mono reward">{taken ? '✓' : `+${objective.reward}`}</span>
@@ -55,7 +60,7 @@
 		left: 0.75rem;
 		right: 0.75rem;
 		top: 50%;
-		transform: translateY(-50%);
+		translate: 0 -50%;
 		z-index: 44;
 		max-height: 82vh;
 		overflow-y: auto;
@@ -131,6 +136,7 @@
 	}
 
 	.bar i {
+		transition: width var(--t-slow) var(--ease-out);
 		display: block;
 		height: 100%;
 		background: var(--ember);

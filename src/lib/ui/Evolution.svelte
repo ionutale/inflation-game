@@ -39,11 +39,12 @@
 		{#each branches as branch (branch.id)}
 			<section>
 				<h3>{branch.label}</h3>
-				{#each EVOLUTIONS.filter((e) => e.branch === branch.id) as node (node.id)}
+				{#each EVOLUTIONS.filter((e) => e.branch === branch.id) as node, index (node.id)}
 					{@const has = owned(state, node.id)}
 					{@const affordable = canEvolve(state, node.id)}
 					<button
-						class="node"
+						class="node stagger-in"
+						style:--i={index}
 						data-testid={`node-${node.id}`}
 						disabled={has || !affordable}
 						aria-pressed={has}
