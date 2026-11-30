@@ -53,6 +53,34 @@ describe('a full run', () => {
 		expect(Object.values(w.lost).filter(Boolean).length).toBeLessThanOrEqual(1);
 	});
 
+	it('ends hotter when the central bank has been captured', () => {
+		const push = [{ day: 0, kind: 'push' as const, country: 'Argentina', amount: 100 }];
+		const run = (independence: number) => {
+			const start = createStandardWorld(7);
+			start.money = 500;
+			start.countries['Argentina'].cbIndependence = independence;
+			return advance(start, 120, push, links).countries['Argentina'];
+		};
+		const captured = run(0.05);
+		const credible = run(0.95);
+		expect(captured.trueInflation).toBeGreaterThan(credible.trueInflation);
+		expect(captured.policyRate - captured.expectedInflation).toBeLessThan(0);
+	});
+
+	it('keeps beliefs, rates and debt inside their bounds', () => {
+		const w = advance(createStandardWorld(3), 900, [], links);
+		for (const c of Object.values(w.countries)) {
+			expect(Number.isFinite(c.expectedInflation), c.id).toBe(true);
+			expect(c.expectedInflation, c.id).toBeGreaterThanOrEqual(0);
+			expect(Number.isFinite(c.policyRate), c.id).toBe(true);
+			expect(c.policyRate, c.id).toBeGreaterThanOrEqual(0);
+			expect(c.policyRate, c.id).toBeLessThanOrEqual(200);
+			expect(Number.isFinite(c.debtToGdp), c.id).toBe(true);
+			expect(c.debtToGdp, c.id).toBeGreaterThanOrEqual(0);
+			expect(c.debtToGdp, c.id).toBeLessThanOrEqual(400);
+		}
+	});
+
 	it('is worse when the player keeps printing', () => {
 		const budget = Array.from({ length: 80 }, (_, i) => ({
 			day: i * 5,
