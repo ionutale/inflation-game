@@ -1,4 +1,11 @@
-import { CREDIBILITY_SHOCK_BELOW, IMF_COOLDOWN } from './balance';
+import {
+	CREDIBILITY_SHOCK_BELOW,
+	FX_LOSS_DOLLARIZATION,
+	FX_LOSS_INFLATION,
+	FX_LOSS_PREMIUM,
+	IMF_COOLDOWN
+} from './balance';
+import { premiumOf } from './fx';
 import type { CountryId, WorldEvent, WorldState } from './types';
 
 export interface ResponseResult {
@@ -57,8 +64,14 @@ export function respondOnce(state: WorldState, defaultedThisTick: string[] = [])
 		}
 
 		// 4. Dollarization: a country that has stopped believing in its own money
-		//    leaves the board for good. You cannot inflate a currency nobody holds.
-		if (country.perceivedInflation > 500 && country.capture === 0) {
+		//    leaves the board for good. The test reads the truth and the street's
+		//    rate, not the published number: concealment must not save a currency.
+		const premium = premiumOf(country);
+		if (
+			country.fxRegime !== 'dollarized' &&
+			country.dollarization >= FX_LOSS_DOLLARIZATION &&
+			(country.trueInflation > FX_LOSS_INFLATION || premium > FX_LOSS_PREMIUM)
+		) {
 			next.lost[id] = true;
 			events.push({ day: next.day, kind: 'fall', country: id, note: 'dollarized' });
 		}

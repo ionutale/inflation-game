@@ -1,9 +1,16 @@
 import {
 	CALM_ANCHOR,
 	CALM_COOLING,
+	DOLLAR_DECAY,
+	DOLLAR_RISE,
+	DOLLAR_SHRINK,
+	EURO_PRESSURE_UNREST,
+	FX_PASS_THROUGH,
+	FX_PREMIUM_UNREST,
 	INDEXATION_DECAY,
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
+	PASS_THROUGH_CAP,
 	PRICE_DRIFT,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
@@ -12,6 +19,7 @@ import {
 	STABILISE,
 	UNREST_RATE
 } from './balance';
+import { premiumOf, stepCurrency } from './fx';
 import { pressureTarget } from './pressure';
 import type { Modifiers } from './evolutions';
 import type { CountryState, WorldState } from './types';
@@ -39,43 +47,73 @@ export function tickCountry(
 ): CountryState {
 	const share = Math.max(gdpShare, 0.0005);
 
+	// The currency moves first: it is the channel through which the world's
+	// judgement about this economy reaches its shops.
+	const stepped = stepCurrency(c, state.credibility, state.euroFx);
+	const openness = clamp(state.openness[c.id] ?? 0.5, 0, 1);
+	const marketPp = Math.min(
+		PASS_THROUGH_CAP,
+		(FX_PASS_THROUGH * openness * stepped.depreciation) / 365
+	);
+	const officialMove =
+		c.officialFx > 0 ? Math.max(0, (stepped.officialFx / c.officialFx - 1) * 365 * 100) : 0;
+	const officialPp = Math.min(
+		PASS_THROUGH_CAP,
+		(FX_PASS_THROUGH * openness * officialMove) / 365
+	);
+
 	// Nothing fails on its own. While nobody is printing into this economy the
 	// central bank wins: prices converge back to target and the spiral unwinds.
 	// Only the player's money, or its lingering effect, can outrun that.
-	// Money still arriving from an earlier push keeps the spiral alive on its own.
-	const active = state.day < c.pushedUntil || pushed > 0 || c.pushBacklog > 0.01;
+	const active = state.day < stepped.pushedUntil || pushed > 0 || stepped.pushBacklog > 0.01;
 
-	const spiral = c.wageIndexation * (1 + mods.indexation) * c.trueInflation * INDEXATION_FEEDBACK;
-	const arriving = Math.min(c.pushBacklog, PUSH_FLOW * (1 + mods.push));
-	const pushBacklog = Math.max(0, c.pushBacklog - arriving);
+	const spiral =
+		stepped.wageIndexation * (1 + mods.indexation) * stepped.trueInflation * INDEXATION_FEEDBACK;
+	const arriving = Math.min(stepped.pushBacklog, PUSH_FLOW * (1 + mods.push));
+	const pushBacklog = Math.max(0, stepped.pushBacklog - arriving);
 	// Both forces are proportional to the inflation rate, so the country's fate is
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
-	const stabiliser = c.cbIndependence * c.perceivedInflation * STABILISE;
+	const stabiliser = stepped.cbIndependence * stepped.perceivedInflation * STABILISE;
+
+	// A dollarised economy cannot be taxed by inflation: the same push moves
+	// prices less because fewer people hold the local money.
+	const taxBase = 1 - DOLLAR_SHRINK * clamp(stepped.dollarization, 0, 1);
 
 	const trueInflation = !active
-		? Math.max(0, CALM_ANCHOR + (c.trueInflation - CALM_ANCHOR) * (1 - CALM_COOLING))
-		: Math.max(0, c.trueInflation + spiral + arriving * (pushed > 0 || arriving > 0 ? 1 : 0) - stabiliser + PRICE_DRIFT);
+		? Math.max(
+				0,
+				CALM_ANCHOR + (stepped.trueInflation - CALM_ANCHOR) * (1 - CALM_COOLING) + marketPp
+			)
+		: Math.max(
+				0,
+				stepped.trueInflation +
+					spiral +
+					arriving * taxBase -
+					stabiliser +
+					PRICE_DRIFT +
+					marketPp
+			);
 
 	// Captured statistics offices and pliant press hide the truth; a free press
 	// and an independent statistics agency do not.
-	// Concealment is an allocation, not a switch: the institutions branch makes
-	// each captured office work harder, and does nothing where you captured
-	// nothing. Narrative traits are the only global cloak, because a story is.
 	const concealed = Math.min(
 		1,
-		c.capture * (1 - c.pressFreedom) * (1 + mods.capture) + mods.conceal
+		stepped.capture * (1 - stepped.pressFreedom) * (1 + mods.capture) + mods.conceal
 	);
 	// Deniability freezes the published number outright for its thirty days.
 	const frozen = state.day < state.deniabilityUntil;
+	// Under a peg or controls the published basket uses the official rate, so the
+	// import bill the public is told about is smaller than the one at the port.
+	const publishedTruth = trueInflation - marketPp + officialPp;
 	const perceivedInflation = frozen
-		? c.perceivedInflation
-		: Math.max(0, trueInflation * (1 - concealed));
+		? stepped.perceivedInflation
+		: Math.max(0, publishedTruth * (1 - concealed));
 
-	const withInflation = { ...c, trueInflation };
+	const withInflation = { ...stepped, trueInflation };
 	const target = pressureTarget(withInflation);
 	const pressure = clamp(
-		c.currencyPressure + (target - c.currencyPressure) * PRESSURE_RATE,
+		stepped.currencyPressure + (target - stepped.currencyPressure) * PRESSURE_RATE,
 		0,
 		1
 	);
@@ -84,29 +122,47 @@ export function tickCountry(
 	// can persist for years without a default — that is why the map can burn and
 	// still be solvent.
 	const drain = Math.max(0, pressure - 0.6) / 0.4;
-	const reserves = Math.max(0, c.reserves - RESERVE_DRAIN * drain);
-	const unrest = clamp(c.unrest + UNREST_RATE * (trueInflation / 100) * 0.05, 0, 1);
+	const reserves = Math.max(0, stepped.reserves - RESERVE_DRAIN * drain);
+
+	const premium = premiumOf(stepped);
+	const unrest = clamp(
+		stepped.unrest +
+			UNREST_RATE * (trueInflation / 100) * 0.05 +
+			premium * FX_PREMIUM_UNREST +
+			(stepped.fxRegime === 'euro' ? pressure * EURO_PRESSURE_UNREST : 0),
+		0,
+		1
+	);
 
 	// A country in the streets cannot keep its institutions bought: unrest eats
 	// the concealment the player paid for.
-	const capture =
-		unrest > 0.7 ? Math.max(0, c.capture - 0.002) : c.capture;
+	const capture = unrest > 0.7 ? Math.max(0, stepped.capture - 0.002) : stepped.capture;
 
 	// Indexation is earned: years of double-digit inflation write it into
 	// contracts, and it only unwinds slowly once prices are under control.
-	// Indexation is written into contracts only while someone is still printing.
-	// Without the player's money the spiral loses its engine and prices settle,
-	// which is what stops a passive run from destroying the world by itself.
 	const wageIndexation = clamp(
-		c.wageIndexation +
+		stepped.wageIndexation +
 			(active && trueInflation > 20 ? INDEXATION_GROWTH * (trueInflation / 100) : 0) -
 			(trueInflation < 20 || !active ? INDEXATION_DECAY : 0),
 		0,
 		0.95
 	);
 
+	// Dollarisation follows the annualised loss of the currency, the gap between
+	// the two rates, and the inflation people actually experience.
+	const dollarTarget = clamp(
+		(stepped.depreciation / 100) * 0.15 + premium * 0.5 + (trueInflation / 100) * 0.3,
+		0,
+		1
+	);
+	const current = clamp(stepped.dollarization, 0, 1);
+	const dollarization =
+		dollarTarget > current
+			? Math.min(dollarTarget, current + DOLLAR_RISE)
+			: Math.max(dollarTarget, current - DOLLAR_DECAY);
+
 	return {
-		...c,
+		...stepped,
 		trueInflation,
 		perceivedInflation,
 		currencyPressure: pressure,
@@ -115,6 +171,7 @@ export function tickCountry(
 		capture,
 		pushBacklog,
 		wageIndexation,
+		dollarization,
 		// Credibility is the world's, and it is settled in `advance` once per day.
 		collapseInDays: c.collapseInDays,
 		gdpWeight: c.gdpWeight

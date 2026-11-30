@@ -30,6 +30,30 @@ describe('the world responds', () => {
 		expect(second.countries['Argentina'].capture).toBeCloseTo(first.countries['Argentina'].capture, 6);
 	});
 
+	it('abandons a currency even when the number is hidden', () => {
+		const state = world();
+		const country = state.countries['Argentina'];
+		country.capture = 1;
+		country.perceivedInflation = 0;
+		country.trueInflation = 300;
+		country.dollarization = 0.9;
+		country.fxRegime = 'float';
+
+		const { state: after } = respondOnce(state);
+		expect(after.lost['Argentina']).toBe(true);
+	});
+
+	it('does not re-abandon an economy that already uses foreign money', () => {
+		const state = world();
+		const country = state.countries['Ecuador'];
+		country.trueInflation = 300;
+		country.dollarization = 1;
+		country.fxRegime = 'dollarized';
+
+		const { state: after } = respondOnce(state);
+		expect(after.lost['Ecuador']).toBeUndefined();
+	});
+
 	it('walls off a currency in flight, once', () => {
 		const state = world();
 		state.countries['Argentina'].phase = 'run';
@@ -41,8 +65,8 @@ describe('the world responds', () => {
 
 	it('loses a country that stops believing in its own money', () => {
 		const state = world();
-		state.countries['Argentina'].perceivedInflation = 900;
-		state.countries['Argentina'].capture = 0;
+		state.countries['Argentina'].trueInflation = 900;
+		state.countries['Argentina'].dollarization = 0.9;
 		const { state: after } = respondOnce(state);
 		expect(after.lost['Argentina']).toBe(true);
 	});

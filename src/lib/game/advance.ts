@@ -12,6 +12,7 @@ import { updateEndgame } from './endgame';
 import { canEvolve, modifiers, node } from './evolutions';
 import { insightForTransition } from './insight';
 import { canPush, incomePerDay } from './money';
+import { stepEuroFx } from './fx';
 import { applyPhases, collapseEstimate } from './phases';
 import { respondOnce } from './respond';
 import { spreadOnce } from './spread';
@@ -106,6 +107,9 @@ export function advance(
 				Object.assign(current, after);
 			}
 		}
+
+		// One currency, one rate: the euro moves once, before any member ticks.
+		current.euroFx = stepEuroFx(current.euroFx, current.countries);
 
 		const mods = modifiers(current);
 		const ids = Object.keys(current.countries).sort();

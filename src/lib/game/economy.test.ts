@@ -44,6 +44,64 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	...over
 });
 
+const openState = { ...world, openness: { Testland: 1 }, euroFx: 100 };
+
+describe('currency reaches prices', () => {
+	it('adds more inflation when the currency is sliding', () => {
+		const calm = tickCountry(base({ currencyPressure: 0.2, reserves: 8 }), 0.001, openState, 0);
+		const sliding = tickCountry(
+			base({ currencyPressure: 1, reserves: 1.5, trueInflation: 3, perceivedInflation: 3 }),
+			0.001,
+			openState,
+			0
+		);
+		expect(sliding.trueInflation).toBeGreaterThan(calm.trueInflation);
+	});
+
+	it('publishes less than the truth when the official rate is defended', () => {
+		const after = tickCountry(
+			base({ fxRegime: 'peg', currencyPressure: 1, reserves: 1.5, capture: 0 }),
+			0.001,
+			openState,
+			0
+		);
+		expect(after.fx).toBeGreaterThan(after.officialFx);
+		expect(after.perceivedInflation).toBeLessThan(after.trueInflation - 0.5);
+	});
+
+	it('dollarises through a crisis and unwinds slowly afterwards', () => {
+		let country = base({ currencyPressure: 0.9, reserves: 1.2, pushedUntil: 400 });
+		for (let day = 0; day < 30; day++) {
+			country = tickCountry(country, 0.001, { ...openState, day }, 0);
+		}
+		const peak = country.dollarization;
+		expect(peak).toBeGreaterThan(0.1);
+
+		country = { ...country, currencyPressure: 0.1, reserves: 8, pushedUntil: 0 };
+		for (let day = 0; day < 60; day++) {
+			country = tickCountry(country, 0.001, { ...openState, day }, 0);
+		}
+		expect(country.dollarization).toBeLessThan(peak);
+		expect(country.dollarization).toBeGreaterThanOrEqual(0);
+	});
+
+	it('makes printing buy less once the economy has dollarised', () => {
+		const local = tickCountry(
+			base({ pushedUntil: 100, pushBacklog: 40, dollarization: 0 }),
+			0.001,
+			openState,
+			0
+		);
+		const foreign = tickCountry(
+			base({ pushedUntil: 100, pushBacklog: 40, dollarization: 0.9 }),
+			0.001,
+			openState,
+			0
+		);
+		expect(local.trueInflation).toBeGreaterThan(foreign.trueInflation);
+	});
+});
+
 describe('tickCountry', () => {
 	it('leaves a calm, well-run country roughly where it was', () => {
 		let c = base();

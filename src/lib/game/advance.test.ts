@@ -22,6 +22,17 @@ describe('advance', () => {
 		expect(world(3).day).toBe(0);
 	});
 
+	it('moves the euro for every member at once', () => {
+		const start = world();
+		start.countries['Germany'].currencyPressure = 1;
+		start.countries['France'].currencyPressure = 1;
+		const after = advance(start, 1, [], noLinks);
+		expect(after.euroFx).toBeGreaterThan(100);
+		expect(after.countries['Germany'].fx).toBe(after.euroFx);
+		expect(after.countries['France'].fx).toBe(after.euroFx);
+		expect(after.countries['Argentina'].fx).not.toBe(after.euroFx);
+	});
+
 	it('advances the day counter one per tick', () => {
 		expect(advance(world(), 7, [], noLinks).day).toBe(7);
 	});

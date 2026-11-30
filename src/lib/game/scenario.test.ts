@@ -84,7 +84,13 @@ describe('a full run', () => {
 		}
 		const w = advance(start, 500, [], links);
 		expect(w.outcome).toBe('win');
-		expect(Object.values(w.lost).filter(Boolean)).toHaveLength(0);
+		// A currency can now be abandoned rather than defaulted; both count.
+		for (const country of Object.values(w.countries)) {
+			expect(
+				w.lost[country.id] || country.phase === 'default' || country.phase === 'fallen',
+				country.id
+			).toBe(true);
+		}
 	});
 
 	it('never produces NaN, Infinity or a negative number anywhere', () => {
