@@ -36,6 +36,7 @@
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import { isDoubleTap } from '../lib/ui/tap';
 	import Ticker from '../lib/ui/Ticker.svelte';
+	import Ambience from '../lib/ui/Ambience.svelte';
 	import { tickerLine } from '../lib/game/headlines';
 
 	const TAP_SLOP_PX = 8;
@@ -475,6 +476,10 @@
 		onpointerup={onPointerUp}
 		onpointercancel={onPointerCancel}
 	></canvas>
+
+	{#if game.started && !game.world.outcome}
+		<Ambience fear={Math.max(0, Math.min(1, (40 - game.world.credibility) / 40))} />
+	{/if}
 
 	{#if game.started && !game.world.outcome && !showTour}
 	<Ticker line={tickerLine(game.world)} />

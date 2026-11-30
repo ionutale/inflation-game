@@ -65,20 +65,24 @@
 
 	{#if headlines.length > 0}
 		<ul class="headlines" data-testid="ending-headlines">
-			{#each headlines as line (line)}
-				<li>{line}</li>
+			{#each headlines as line, index (line)}
+				<li style:--i={index}>{line}</li>
 			{/each}
 		</ul>
 	{/if}
 
 	<dl>
-		<div><dt>Countries bankrupt</dt><dd class="mono">{collapsed}</dd></div>
-		<div><dt>Credibility left</dt><dd class="mono">{Math.round(world.credibility)}</dd></div>
-		<div><dt>Currency abandoned</dt><dd class="mono">{Object.values(world.lost).filter(Boolean).length}</dd></div>
+		<div style:--i="0"><dt>Countries bankrupt</dt><dd class="mono">{collapsed}</dd></div>
+		<div style:--i="1"><dt>Credibility left</dt><dd class="mono">{Math.round(world.credibility)}</dd></div>
+		<div style:--i="2">
+			<dt>Currency abandoned</dt>
+			<dd class="mono">{Object.values(world.lost).filter(Boolean).length}</dd>
+		</div>
 	</dl>
 
 	<div class="actions">
 		<button
+			style:--i="0"
 			class="report"
 			data-testid="ending-report"
 			onclick={() => void navigator.clipboard?.writeText(report()).catch(() => {})}
@@ -86,6 +90,7 @@
 			Copy run report
 		</button>
 		<button
+			style:--i="1"
 			class="share"
 			data-testid="ending-share"
 			onclick={() => {
@@ -96,7 +101,7 @@
 		>
 			Share the front page
 		</button>
-		<button data-testid="ending-restart" onclick={onrestart}>Print again</button>
+		<button style:--i="2" data-testid="ending-restart" onclick={onrestart}>Print again</button>
 	</div>
 </div>
 
@@ -113,6 +118,76 @@
 		background: var(--paper);
 		color: #15140f;
 		font-family: Georgia, 'Times New Roman', serif;
+		animation: veil 420ms var(--ease-out) both;
+	}
+
+	/* The ending lands in order: a blackout, then each line of the verdict. */
+	@keyframes veil {
+		from {
+			background-color: #000;
+		}
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+
+	.kicker,
+	h2,
+	.line,
+	.headlines,
+	dl,
+	.actions {
+		animation: rise var(--t-slow) var(--ease-out) both;
+	}
+
+	.kicker {
+		animation-delay: 90ms;
+	}
+
+	h2 {
+		animation-delay: 150ms;
+	}
+
+	.line {
+		animation-delay: 230ms;
+	}
+
+	.headlines {
+		animation-delay: 310ms;
+	}
+
+	.headlines li {
+		animation: rise var(--t-slow) var(--ease-out) both;
+		animation-delay: calc(340ms + var(--i, 0) * 50ms);
+	}
+
+	dl {
+		animation-delay: 400ms;
+	}
+
+	dl div {
+		animation: rise var(--t-slow) var(--ease-out) both;
+		animation-delay: calc(430ms + var(--i, 0) * 40ms);
+	}
+
+	.actions {
+		animation-delay: 500ms;
+	}
+
+	.actions button {
+		animation: rise var(--t-slow) var(--ease-out) both;
+		animation-delay: calc(520ms + var(--i, 0) * 60ms);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ending,
+		.ending * {
+			animation: none;
+		}
 	}
 
 	.kicker {
