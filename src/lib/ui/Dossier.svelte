@@ -308,6 +308,7 @@
 					disabled={dead || lost || country.capture + option.capture > 1}
 					class:short={money < option.money}
 					class:flash={flashId === `capture-${option.level}`}
+					class:refused={flashId === `capture-${option.level}` && note?.ok === false}
 					onclick={() => {
 						act(
 							() => oncapture(option.level),
@@ -335,6 +336,7 @@
 					disabled={dead || lost}
 					class:short={credibility < option.credibility}
 					class:flash={flashId === `ability-${option.name}`}
+					class:refused={flashId === `ability-${option.name}` && note?.ok === false}
 					onclick={() => {
 						act(
 							() => onability(option.name),
@@ -364,6 +366,7 @@
 				disabled={dead || lost}
 				class:short={amount > money}
 				class:flash={flashId === `push-${amount}`}
+				class:refused={flashId === `push-${amount}` && note?.ok === false}
 				onclick={() => {
 					act(
 						() => onpush(amount),

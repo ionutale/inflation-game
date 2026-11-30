@@ -8,7 +8,9 @@
 
 <p class="ticker" data-testid="ticker">
 	<span class="dot" aria-hidden="true"></span>
-	{line}
+	{#key line}
+		<span class="line">{line}</span>
+	{/key}
 </p>
 
 <style>
@@ -27,6 +29,17 @@
 		font-size: 0.6rem;
 		line-height: 1.35;
 		letter-spacing: 0.02em;
+	}
+
+	.line {
+		animation: ticker-in 320ms var(--ease-out);
+	}
+
+	@keyframes ticker-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
 	}
 
 	.dot {
