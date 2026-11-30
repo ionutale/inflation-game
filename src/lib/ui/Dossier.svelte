@@ -307,7 +307,7 @@
 					data-testid={`capture-${option.level}`}
 					disabled={dead || lost || country.capture + option.capture > 1}
 					class:short={money < option.money}
-					class:flash={flashId === `capture-${option.level}`}
+					class:flash={flashId === `capture-${option.level}` && note?.ok !== false}
 					class:refused={flashId === `capture-${option.level}` && note?.ok === false}
 					onclick={() => {
 						act(
@@ -335,7 +335,7 @@
 					data-testid={`ability-${option.name}`}
 					disabled={dead || lost}
 					class:short={credibility < option.credibility}
-					class:flash={flashId === `ability-${option.name}`}
+					class:flash={flashId === `ability-${option.name}` && note?.ok !== false}
 					class:refused={flashId === `ability-${option.name}` && note?.ok === false}
 					onclick={() => {
 						act(
@@ -365,7 +365,7 @@
 				data-testid={index === 0 ? 'push-small' : 'push-big'}
 				disabled={dead || lost}
 				class:short={amount > money}
-				class:flash={flashId === `push-${amount}`}
+				class:flash={flashId === `push-${amount}` && note?.ok !== false}
 				class:refused={flashId === `push-${amount}` && note?.ok === false}
 				onclick={() => {
 					act(

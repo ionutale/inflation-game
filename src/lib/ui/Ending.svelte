@@ -118,7 +118,7 @@
 		background: var(--paper);
 		color: #15140f;
 		font-family: Georgia, 'Times New Roman', serif;
-		animation: veil 420ms var(--ease-out) both;
+		animation: veil 320ms var(--ease-out) both;
 	}
 
 	/* The ending lands in order: a blackout, then each line of the verdict. */
@@ -138,49 +138,34 @@
 	.kicker,
 	h2,
 	.line,
-	.headlines,
-	dl,
-	.actions {
+	.headlines li,
+	dl div {
 		animation: rise var(--t-slow) var(--ease-out) both;
 	}
 
 	.kicker {
-		animation-delay: 90ms;
+		animation-delay: 300ms;
 	}
 
 	h2 {
-		animation-delay: 150ms;
+		animation-delay: 360ms;
 	}
 
 	.line {
-		animation-delay: 230ms;
-	}
-
-	.headlines {
-		animation-delay: 310ms;
+		animation-delay: 420ms;
 	}
 
 	.headlines li {
-		animation: rise var(--t-slow) var(--ease-out) both;
-		animation-delay: calc(340ms + var(--i, 0) * 50ms);
-	}
-
-	dl {
-		animation-delay: 400ms;
+		animation-delay: calc(460ms + var(--i, 0) * 50ms);
 	}
 
 	dl div {
-		animation: rise var(--t-slow) var(--ease-out) both;
-		animation-delay: calc(430ms + var(--i, 0) * 40ms);
+		animation-delay: calc(500ms + var(--i, 0) * 40ms);
 	}
 
-	.actions {
-		animation-delay: 500ms;
-	}
-
+	/* The only way off this screen never waits for the show. */
 	.actions button {
-		animation: rise var(--t-slow) var(--ease-out) both;
-		animation-delay: calc(520ms + var(--i, 0) * 60ms);
+		animation: none;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

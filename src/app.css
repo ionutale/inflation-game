@@ -123,6 +123,17 @@ html.no-motion *::after {
 	transition-duration: 0.001ms !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-delay: 0ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}
+
 /* Installed apps may report no safe-area inset; keep the HUD clear of the status bar. */
 html.pwa header[data-testid='hud'] {
 	padding-top: max(3rem, calc(0.35rem + env(safe-area-inset-top)));
