@@ -8,6 +8,20 @@ export function worldCpi(world: WorldState): number {
 	);
 }
 
+/**
+ * The currency that has lost the most since day 1. Currencies that have been
+ * abandoned are already listed as gone; this is the worst still in the race.
+ */
+export function worstCurrency(world: WorldState): { id: string; change: number } | null {
+	let worst: { id: string; change: number } | null = null;
+	for (const country of Object.values(world.countries)) {
+		if (world.lost[country.id]) continue;
+		const change = Math.max(0, 1 - country.fx / 100);
+		if (!worst || change > worst.change) worst = { id: country.id, change };
+	}
+	return worst && worst.change > 0.01 ? worst : null;
+}
+
 /** At or above this, the world starts paying attention and credibility drains. */
 export const CPI_QUIET = 5;
 

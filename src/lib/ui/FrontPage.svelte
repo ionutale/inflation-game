@@ -2,6 +2,7 @@
 	import { fade, fly } from 'svelte/transition';
 	import { motionTime } from './motion';
 	import { headlineFor } from '../game/headlines';
+	import { worstCurrency } from '../game/world-view';
 	import type { WorldState } from '../game/types';
 
 	interface Props {
@@ -17,6 +18,7 @@
 			.sort((a, b) => b.perceivedInflation - a.perceivedInflation)
 			.slice(0, 8)
 	);
+	const worst = $derived(worstCurrency(world));
 	const HEAT = [
 		{ label: 'under 5%', color: '#26323d' },
 		{ label: '5–15%', color: '#4a4a3d' },
@@ -59,6 +61,11 @@
 				{/each}
 			</tbody>
 		</table>
+		{#if worst}
+			<p class="worst" data-testid="worst-currency">
+				Worst currency — <b>{worst.id}</b>, −{Math.round(worst.change * 100)}% since day 1
+			</p>
+		{/if}
 		<div class="legend" aria-label="Heat legend">
 			{#each HEAT as step (step.label)}
 				<span><i style:background={step.color}></i>{step.label}</span>

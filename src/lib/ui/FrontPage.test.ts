@@ -22,6 +22,16 @@ describe('FrontPage', () => {
 		expect(items[1]).toHaveTextContent('Argentina');
 	});
 
+	it('names the currency that died worst', () => {
+		const world = createEmptyWorld(3);
+		world.countries['Argentina'].fx = 20;
+		world.countries['Chile'].fx = 60;
+		render(FrontPage, { world, onclose: () => {} });
+		const line = screen.getByTestId('worst-currency');
+		expect(line).toHaveTextContent('Argentina');
+		expect(line).toHaveTextContent('80%');
+	});
+
 	it('says so when nothing has happened, and closes', async () => {
 		const onclose = vi.fn();
 		render(FrontPage, { world: createEmptyWorld(1), onclose });
