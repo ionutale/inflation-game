@@ -292,6 +292,14 @@
 
 	onMount(() => {
 		applySettings(settings);
+
+		// Installed iOS apps can report a zero safe-area inset, which drops the HUD
+		// under the status bar. Detect the mode and keep a floor.
+		const standalone =
+			(navigator as Navigator & { standalone?: boolean }).standalone === true ||
+			window.matchMedia?.('(display-mode: standalone)').matches;
+		document.documentElement.classList.toggle('pwa', Boolean(standalone));
+	
 		let observer: ResizeObserver | null = null;
 		let resolution: MediaQueryList | null = null;
 
@@ -412,13 +420,50 @@
 	});
 </script>
 
-<Hud
-		world={game.world}
-		income={game.incomePerDay}
-		speed={game.speed}
-		onset={(speed) => game.setSpeed(speed)}
-		onhelp={(stat) => (help = stat)}
-	/>
+<div class="topstack">
+		<Hud
+			world={game.world}
+			income={game.incomePerDay}
+			speed={game.speed}
+			onset={(speed) => {
+				sfx('ui');
+				game.setSpeed(speed);
+			}}
+			onhelp={(stat) => (help = stat)}
+		/>
+		<div class="controls">
+			<div class="col">
+				<button class="chip" data-testid="open-news" onclick={() => (showNews = true)}>NEWS</button>
+				<button
+					class="chip"
+					data-testid="open-objectives"
+					onclick={() => {
+						sfx('ui');
+						showObjectives = true;
+					}}
+				>
+					MISSIONS{#if claimable}<span class="pip" aria-label="reward ready"></span>{/if}
+				</button>
+			</div>
+			<div class="col right">
+				<button
+					class="chip accent"
+					data-testid="open-evolution"
+					onclick={() => (showEvolution = true)}
+				>
+					EVOLVE
+				</button>
+				<button
+					class="chip icon"
+					data-testid="open-settings"
+					aria-label="Settings"
+					onclick={() => (showSettings = true)}
+				>
+					⚙
+				</button>
+			</div>
+		</div>
+	</div>
 
 <main aria-label="World">
 	<canvas
@@ -433,33 +478,6 @@
 
 	{#if game.started && !game.world.outcome && !showTour}
 	<Ticker line={tickerLine(game.world)} />
-	<button class="news" data-testid="open-news" onclick={() => (showNews = true)}>NEWS</button>
-	<button
-		class="news missions"
-		data-testid="open-objectives"
-		onclick={() => {
-			sfx('ui');
-			showObjectives = true;
-		}}
-	>
-		MISSIONS{#if claimable}<span class="pip" aria-label="reward ready"></span>{/if}
-	</button>
-	<button
-		class="news gear"
-		data-testid="open-settings"
-		aria-label="Settings"
-		onclick={() => (showSettings = true)}
-	>⚙</button>
-{/if}
-
-{#if !game.world.outcome}
-	<button
-		class="evolve"
-		data-testid="open-evolution"
-		onclick={() => (showEvolution = true)}
-	>
-		EVOLVE
-	</button>
 {/if}
 </main>
 
@@ -576,20 +594,64 @@
 {/if}
 
 <style>
-	.evolve {
+
+	.topstack {
 		position: fixed;
-		right: 0.75rem;
-		top: calc(5.5rem + env(safe-area-inset-top));
+		top: 0;
+		left: 0;
+		right: 0;
 		z-index: 10;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		pointer-events: none;
+	}
+
+	.topstack > * {
+		pointer-events: auto;
+	}
+
+	.controls {
+		display: flex;
+		justify-content: space-between;
+		padding: 0 0.75rem;
+		pointer-events: none;
+	}
+
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		align-items: flex-start;
+		pointer-events: auto;
+	}
+
+	.col.right {
+		align-items: flex-end;
+	}
+
+	.chip {
 		min-height: 44px;
 		padding: 0 0.9rem;
-		border: 1px solid var(--ember);
+		border: 1px solid #2d3742;
 		border-radius: 8px;
+		background: rgba(17, 22, 29, 0.85);
+		color: var(--ink-dim);
+		font-family: 'IBM Plex Mono', monospace;
+		font-size: 0.65rem;
+		letter-spacing: 0.12em;
+	}
+
+	.chip.accent {
+		border-color: var(--ember);
 		background: rgba(201, 102, 58, 0.16);
 		color: var(--ember-soft);
-		font-family: 'IBM Plex Mono', monospace;
-		font-size: 0.7rem;
-		letter-spacing: 0.12em;
+	}
+
+	.chip.icon {
+		min-width: 44px;
+		padding: 0;
+		font-size: 0.9rem;
 	}
 
 	.pact {
@@ -610,9 +672,6 @@
 		white-space: nowrap;
 	}
 
-	.news.missions {
-		top: calc(8.7rem + env(safe-area-inset-top));
-	}
 
 	.pip {
 		display: inline-block;
@@ -624,29 +683,7 @@
 		vertical-align: middle;
 	}
 
-	.news.gear {
-		left: auto;
-		right: 0.75rem;
-		top: calc(8.7rem + env(safe-area-inset-top));
-		min-width: 44px;
-		font-size: 0.9rem;
-	}
 
-	.news {
-		position: fixed;
-		left: 0.75rem;
-		top: calc(5.5rem + env(safe-area-inset-top));
-		z-index: 10;
-		min-height: 44px;
-		padding: 0 0.8rem;
-		border: 1px solid #2d3742;
-		border-radius: 8px;
-		background: rgba(17, 22, 29, 0.85);
-		color: var(--ink-dim);
-		font-family: 'IBM Plex Mono', monospace;
-		font-size: 0.65rem;
-		letter-spacing: 0.12em;
-	}
 
 	canvas {
 		position: fixed;

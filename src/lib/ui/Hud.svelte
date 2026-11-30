@@ -71,15 +71,12 @@
 
 <style>
 	header {
-		position: fixed;
-		top: 0;
-		left: 0;
-		right: 0;
-		z-index: 10;
+		position: static;
 		display: flex;
 		flex-direction: column;
 		gap: 0.15rem;
-		padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem;
+		padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.4rem;
+		/* An installed iOS app can report a zero inset; never trust it there. */
 		background: rgba(13, 17, 23, 0.92);
 		border-bottom: 1px solid #232a33;
 		font-family: 'Inter', system-ui, sans-serif;
@@ -91,6 +88,12 @@
 		align-items: baseline;
 		min-width: 0;
 		flex: 1;
+	}
+
+	@media (display-mode: standalone) {
+		header {
+			padding-top: max(2.9rem, calc(0.35rem + env(safe-area-inset-top)));
+		}
 	}
 
 	.row {
