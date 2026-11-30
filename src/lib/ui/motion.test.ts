@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { countUp, motionAllowed } from './motion';
+import { countUp, motionAllowed, motionTime } from './motion';
 
 describe('motionAllowed', () => {
 	afterEach(() => {
@@ -20,6 +20,23 @@ describe('motionAllowed', () => {
 	it('refuses when the operating system asks for reduced motion', () => {
 		vi.stubGlobal('matchMedia', () => ({ matches: true }));
 		expect(motionAllowed()).toBe(false);
+	});
+});
+
+describe('motionTime', () => {
+	afterEach(() => {
+		document.documentElement.classList.remove('no-motion');
+		vi.unstubAllGlobals();
+	});
+
+	it('keeps the intended duration when motion is allowed', () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		expect(motionTime(240)).toBe(240);
+	});
+
+	it('collapses to zero when motion is off, so Svelte resolves instantly', () => {
+		document.documentElement.classList.add('no-motion');
+		expect(motionTime(240)).toBe(0);
 	});
 });
 

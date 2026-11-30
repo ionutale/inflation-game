@@ -6,7 +6,7 @@
 	import { phaseProgress } from '../game/phases';
 	import { sfx } from '../audio/sound';
 	import { buzz } from '../haptics';
-	import { countUp } from './motion';
+	import { countUp, motionTime } from './motion';
 
 	interface Props {
 		row: CountryRow;
@@ -161,8 +161,8 @@
 	tabindex="-1"
 	aria-modal="true"
 	aria-label="Country dossier"
-	in:fly={{ y: 90, duration: 240 }}
-	out:fly={{ y: 90, duration: 170 }}
+	in:fly={{ y: 90, duration: motionTime(240) }}
+	out:fly={{ y: 90, duration: motionTime(170) }}
 	onkeydown={(event) => event.key === 'Escape' && onclose()}
 >
 	<header class="head">

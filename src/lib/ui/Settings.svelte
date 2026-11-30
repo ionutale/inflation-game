@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
+	import { motionTime } from './motion';
 	import { DEFAULTS, saveSettings, type Settings as SettingsState } from '../settings';
 
 	interface Props {
@@ -31,8 +32,8 @@
 	role="dialog"
 	aria-modal="true"
 	aria-label="Settings"
-	in:fly={{ y: 18, duration: 200 }}
-	out:fade={{ duration: 140 }}
+	in:fly={{ y: 18, duration: motionTime(200) }}
+	out:fade={{ duration: motionTime(140) }}
 >
 	<header>
 		<h2>Settings</h2>

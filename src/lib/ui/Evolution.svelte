@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
+	import { motionTime } from './motion';
 	import { EVOLUTIONS, canEvolve, describeEffect, owned } from '../game/evolutions';
 	import type { WorldState } from '../game/types';
 
@@ -24,8 +25,8 @@
 	role="dialog"
 	aria-modal="true"
 	aria-label="Evolve"
-	in:fly={{ y: 18, duration: 200 }}
-	out:fade={{ duration: 140 }}
+	in:fly={{ y: 18, duration: motionTime(200) }}
+	out:fade={{ duration: motionTime(140) }}
 >
 	<header>
 		<div>

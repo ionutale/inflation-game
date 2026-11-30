@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
+	import { motionTime } from './motion';
 	interface Props {
 		ondone: () => void;
 	}
@@ -24,8 +25,8 @@
 	role="dialog"
 	aria-modal="true"
 	aria-label="How to play"
-	in:fly={{ y: 18, duration: 200 }}
-	out:fade={{ duration: 140 }}
+	in:fly={{ y: 18, duration: motionTime(200) }}
+	out:fade={{ duration: motionTime(140) }}
 >
 	<p class="count mono" data-testid="onboarding-step">{index + 1} / {steps.length}</p>
 	<h2>{steps[index].title}</h2>

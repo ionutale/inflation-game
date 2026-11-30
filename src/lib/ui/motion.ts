@@ -11,6 +11,14 @@ export function motionAllowed(): boolean {
 	return !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 }
 
+/**
+ * Svelte transitions are JavaScript, so the `no-motion` CSS rule cannot stop
+ * them. A zero duration makes Svelte resolve the transition immediately.
+ */
+export function motionTime(ms: number): number {
+	return motionAllowed() ? ms : 0;
+}
+
 export interface CountUpParams {
 	value: number;
 	format: (value: number) => string;
