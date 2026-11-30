@@ -32,7 +32,7 @@ function haversineKm(a: [number, number], b: [number, number]): number {
  * margins and much more work; at portrait size nobody can tell, and every
  * island still gets neighbours.
  */
-export function buildTradeLinks(geometry: CountryGeometry[]): TradeLinks {
+function rawEdges(geometry: CountryGeometry[]): Map<CountryId, Map<CountryId, number>> {
 	const points = new Map<CountryId, [number, number]>();
 	for (const country of geometry) points.set(country.name, countryCenter(country));
 
@@ -65,6 +65,29 @@ export function buildTradeLinks(geometry: CountryGeometry[]): TradeLinks {
 		ba.set(a, Math.max(ba.get(a) ?? 0, weight));
 	}
 
+	return edges;
+}
+
+/**
+ * How exposed each economy is to imports, from the same raw weights the links
+ * use — before normalisation makes every country sum to one. Max-normalised
+ * across the world, so a hub is 1 and a closed economy is small.
+ */
+export function buildOpenness(geometry: CountryGeometry[]): Record<CountryId, number> {
+	const edges = rawEdges(geometry);
+	const sums: Record<CountryId, number> = {};
+	let maximum = 0;
+	for (const [id, neighbours] of edges) {
+		const total = [...neighbours.values()].reduce((sum, weight) => sum + weight, 0);
+		sums[id] = total;
+		maximum = Math.max(maximum, total);
+	}
+	for (const id of Object.keys(sums)) sums[id] = maximum > 0 ? sums[id] / maximum : 0;
+	return sums;
+}
+
+export function buildTradeLinks(geometry: CountryGeometry[]): TradeLinks {
+	const edges = rawEdges(geometry);
 	const links: TradeLinks = {};
 	for (const [from, to] of edges) {
 		const entries = [...to.entries()];

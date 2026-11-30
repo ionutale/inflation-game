@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadGeometry } from '../render/geometry';
-import { buildTradeLinks } from './trade';
+import { buildOpenness, buildTradeLinks } from './trade';
 
 describe('trade links', () => {
 	it('gives every country neighbours whose weights sum to one', async () => {
@@ -27,6 +27,15 @@ describe('trade links', () => {
 		const germany = links['France'].find((e) => e.to === 'Germany')!;
 		expect(germany.weight).toBeGreaterThan(0.01);
 		expect(links['France'].find((e) => e.to === 'Brazil')).toBeUndefined();
+	});
+
+	it('measures how exposed each economy is, before normalising', async () => {
+		const openness = buildOpenness(await loadGeometry());
+		const values = Object.values(openness);
+		expect(values.every((value) => value > 0 && value <= 1)).toBe(true);
+		expect(Math.max(...values)).toBeCloseTo(1, 6);
+		expect(openness['Germany']).toBeGreaterThan(openness['New Zealand']);
+		expect(openness['Argentina']).toBeGreaterThan(0);
 	});
 
 	it('keeps the financial links distance gets wrong', async () => {

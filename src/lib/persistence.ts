@@ -1,4 +1,5 @@
 import type { WorldState } from './game/types';
+import { regimeOf } from './game/content/fx';
 
 export const SAVE_KEY = 'inflation-game.save.v1';
 const VERSION = 1;
@@ -53,6 +54,7 @@ function normalise(world: WorldState): WorldState {
 		if (typeof country.officialFx !== 'number') country.officialFx = country.fx;
 		if (typeof country.dollarization !== 'number') country.dollarization = 0;
 		if (typeof country.depreciation !== 'number') country.depreciation = 0;
+		if (!country.fxRegime) country.fxRegime = regimeOf(country.id);
 	}
 	return world;
 }

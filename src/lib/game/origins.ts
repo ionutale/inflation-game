@@ -14,11 +14,16 @@ export type { Origin, OriginId };
 export function startWorld(options: {
 	seed: number;
 	links: TradeLinks;
+	openness?: Record<CountryId, number>;
 	origin: OriginId;
 	country: CountryId;
 }): WorldState {
 	const origin = ORIGINS.find((o) => o.id === options.origin) ?? ORIGINS[0];
-	const world = worldFromContent({ seed: options.seed, links: options.links });
+	const world = worldFromContent({
+		seed: options.seed,
+		links: options.links,
+		openness: options.openness
+	});
 
 	world.money += origin.modifiers.money ?? 0;
 	world.credibility = Math.min(100, world.credibility + (origin.modifiers.credibility ?? 0));
@@ -36,6 +41,10 @@ export function startWorld(options: {
 
 	const chosen = world.countries[options.country];
 	if (chosen) {
+		chosen.fx = 100;
+		chosen.officialFx = 100;
+		chosen.depreciation = 0;
+		chosen.dollarization = chosen.fxRegime === 'dollarized' ? 1 : 0;
 		chosen.trueInflation = Math.max(chosen.trueInflation, 40);
 		chosen.perceivedInflation = chosen.trueInflation;
 		chosen.phase = 'acute';

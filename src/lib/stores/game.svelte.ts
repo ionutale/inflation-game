@@ -7,7 +7,7 @@ import { canEvolve } from '../game/evolutions';
 import { canUseAbility } from '../game/abilities';
 import { objectives } from '../game/objectives';
 import { canPush, incomePerDay } from '../game/money';
-import { buildTradeLinks, type TradeLinks } from '../game/trade';
+import { buildOpenness, buildTradeLinks, type TradeLinks } from '../game/trade';
 import type { AbilityName, CaptureLevel, Command, CountryId, WorldState } from '../game/types';
 import { createWorld, worldFromContent } from '../game/world';
 import { loadGeometry } from '../render/geometry';
@@ -44,6 +44,7 @@ export class GameStore {
 	private seed: number;
 	private accumulator = 0;
 	private links: TradeLinks = {};
+	private openness: Record<string, number> = {};
 	// Reactive: the treasury display subtracts queued spend, so a press must redraw it.
 	private queue = $state<Command[]>([]);
 
@@ -56,13 +57,20 @@ export class GameStore {
 	async load(): Promise<void> {
 		const geometry = await loadGeometry();
 		this.links = buildTradeLinks(geometry);
+		this.openness = buildOpenness(geometry);
 		this.hasSave = loadWorld() !== null;
 		this.ready = true;
 	}
 
 	/** Begins a run the player chose. Nothing ticks until this happens. */
 	begin(origin: OriginId, country: CountryId): void {
-		this.world = startWorld({ seed: this.seed, links: this.links, origin, country });
+		this.world = startWorld({
+			seed: this.seed,
+			links: this.links,
+			openness: this.openness,
+			origin,
+			country
+		});
 		this.started = true;
 		this.queue = [];
 		this.accumulator = 0;
@@ -188,7 +196,11 @@ export class GameStore {
 	/** A new world, same links, next seed. */
 	restart(): void {
 		this.seed += 1;
-		this.world = worldFromContent({ seed: this.seed, links: this.links });
+		this.world = worldFromContent({
+			seed: this.seed,
+			links: this.links,
+			openness: this.openness
+		});
 		this.accumulator = 0;
 		this.queue = [];
 		this.started = false;

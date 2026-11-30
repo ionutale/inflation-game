@@ -28,6 +28,23 @@ describe('origins', () => {
 		expect(chosen.countries['Japan'].trueInflation).toBeCloseTo(plain.countries['Japan'].trueInflation, 6);
 	});
 
+	it('carries openness into the world it builds', () => {
+		const world = worldFromContent({ seed: 7, links, openness: { Argentina: 0.7 } });
+		expect(world.openness['Argentina']).toBeCloseTo(0.7, 6);
+	});
+
+	it('gives hard-currency starts the regime they really have', () => {
+		const germany = make('stimulus', 'Germany');
+		expect(germany.countries['Germany'].fxRegime).toBe('euro');
+		expect(germany.countries['Germany'].fx).toBe(100);
+		expect(germany.countries['Germany'].officialFx).toBe(100);
+		expect(germany.countries['Germany'].dollarization).toBe(0);
+
+		const ecuador = make('stimulus', 'Ecuador');
+		expect(ecuador.countries['Ecuador'].fxRegime).toBe('dollarized');
+		expect(ecuador.countries['Ecuador'].dollarization).toBe(1);
+	});
+
 	it('rates a captured-institution country as an easier start than a sound one', () => {
 		const world = make('emerging', 'Argentina');
 		expect(difficultyOf(world, 'Argentina')).toBeLessThan(difficultyOf(world, 'Switzerland'));

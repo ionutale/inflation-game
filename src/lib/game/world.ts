@@ -1,4 +1,5 @@
 import { COUNTRIES, type CountryRow } from './content/countries';
+import { regimeOf } from './content/fx';
 import { statsFor, type CountryStats } from './content/stats';
 import type { CountryId, CountryPhase, CountryState, WorldState } from './types';
 import { phaseFor } from './phases';
@@ -19,9 +20,10 @@ export function createWorld(options: {
 	seed: number;
 	countries: readonly CountryRow[];
 	links: TradeLinks;
+	openness?: Record<CountryId, number>;
 	stats: (name: string) => CountryStats;
 }): WorldState {
-	const { seed, countries, stats } = options;
+	const { seed, countries, stats, openness = {} } = options;
 
 	const states: Record<CountryId, CountryState> = {};
 	for (const row of countries) {
@@ -52,9 +54,9 @@ export function createWorld(options: {
 			externalPressure: 0,
 			fx: 100,
 			officialFx: 100,
-			dollarization: 0,
 			depreciation: 0,
-			fxRegime: 'float'
+			fxRegime: regimeOf(row.name),
+			dollarization: regimeOf(row.name) === 'dollarized' ? 1 : 0
 		};
 	}
 
@@ -75,7 +77,7 @@ export function createWorld(options: {
 		money: STARTING_MONEY,
 		credibility: STARTING_CREDIBILITY,
 		euroFx: 100,
-		openness: {},
+		openness,
 		countries: states,
 		events: [],
 		rng: { s: seed }
@@ -96,12 +98,17 @@ export function createEmptyWorld(seed = 1): WorldState {
 }
 
 /** The world the game actually plays: 176 rows, proximity links, derived stats. */
-export function worldFromContent(options: { seed: number; links: TradeLinks }): WorldState {
+export function worldFromContent(options: {
+	seed: number;
+	links: TradeLinks;
+	openness?: Record<CountryId, number>;
+}): WorldState {
 	const { seed } = options;
 	return createWorld({
 		seed,
 		countries: COUNTRIES,
 		links: options.links,
+		openness: options.openness,
 		stats: (name) => {
 			const row = COUNTRIES.find((c) => c.name === name);
 			return statsFor(name, row?.tier ?? 3, seed);
