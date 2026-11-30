@@ -73,6 +73,31 @@ describe('Dossier', () => {
 		expect(screen.getByTestId('phase-next')).toHaveTextContent('Nothing left');
 	});
 
+	it('shows how far the currency has fallen, with no premium under a float', () => {
+		setup({ fx: 37, officialFx: 37, fxRegime: 'float' });
+		expect(screen.getByTestId('dossier-fx')).toHaveTextContent('63%');
+		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('float');
+		expect(screen.queryByTestId('dossier-premium')).not.toBeInTheDocument();
+	});
+
+	it('shows the official lie when a peg is defended', () => {
+		setup({ fx: 120, officialFx: 100, fxRegime: 'peg' });
+		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('peg');
+		expect(screen.getByTestId('dossier-premium')).toHaveTextContent('+20%');
+	});
+
+	it('shows the euro as one shared currency with no premium', () => {
+		setup({ fx: 118, officialFx: 118, fxRegime: 'euro' });
+		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('euro');
+		expect(screen.queryByTestId('dossier-premium')).not.toBeInTheDocument();
+	});
+
+	it('shows a dollarised economy as fully foreign', () => {
+		setup({ fx: 100, officialFx: 100, fxRegime: 'dollarized', dollarization: 1 });
+		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('dollarized');
+		expect(screen.getByTestId('dossier-dollarization')).toHaveTextContent('100%');
+	});
+
 	it('turns each institution into a word, not just a number', () => {
 		setup({ cbIndependence: 0.2, pressFreedom: 0.9 });
 		expect(screen.getByTestId('inst-central-bank')).toHaveTextContent('captured');

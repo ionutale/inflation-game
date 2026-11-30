@@ -4,6 +4,7 @@
 	import type { CountryRow } from '../game/content/countries';
 	import type { CountryState } from '../game/types';
 	import { phaseProgress } from '../game/phases';
+	import { premiumOf } from '../game/fx';
 	import { sfx } from '../audio/sound';
 	import { buzz } from '../haptics';
 	import { countUp, motionTime } from './motion';
@@ -65,6 +66,10 @@
 
 	const rung = $derived(Math.max(0, LADDER.findIndex((step) => step.phase === country.phase)));
 	const progress = $derived(phaseProgress(country));
+	/** How much of the currency is gone since day 1. */
+	const fxChange = $derived(Math.round((1 - country.fx / 100) * 100));
+	const premium = $derived(Math.round(premiumOf(country) * 100));
+	const dollarization = $derived(Math.round(country.dollarization * 100));
 
 	/** How much of the truth the world is not being told. */
 	const hidden = $derived(
@@ -291,6 +296,25 @@
 		{/each}
 	</section>
 
+	<section class="currency">
+		<h3>Currency <span class="regime" data-testid="dossier-regime">{country.fxRegime}</span></h3>
+		<p class="fx-line" data-testid="dossier-currency">
+			<b class="mono" data-testid="dossier-fx">
+				{fxChange > 0 ? '−' : ''}{Math.abs(fxChange)}% since day 1
+			</b>
+		</p>
+		{#if premium > 2}
+			<p class="hint" data-testid="dossier-premium">
+				Official {Math.round(country.officialFx)} · Parallel +{premium}%
+			</p>
+		{/if}
+		{#if dollarization > 1}
+			<p class="hint" data-testid="dossier-dollarization">
+				{dollarization}% of the economy is priced in foreign money
+			</p>
+		{/if}
+	</section>
+
 	<section class="collapse" class:lost>
 		<span>{lost ? 'No currency left' : dead ? 'Already gone' : 'Collapses in'}</span>
 		<b class="mono" data-testid="dossier-collapse">{dead || lost ? '—' : duration(country.collapseInDays)}</b>
@@ -439,6 +463,26 @@
 		font-size: 0.65rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
+		color: var(--ember-soft);
+	}
+
+	.regime {
+		margin-left: 0.35rem;
+		padding: 0.05rem 0.4rem;
+		border: 1px solid #2d3742;
+		border-radius: 999px;
+		font-size: 0.55rem;
+		letter-spacing: 0.08em;
+		color: var(--ink-dim);
+		text-transform: uppercase;
+	}
+
+	.fx-line {
+		margin: 0.2rem 0 0;
+	}
+
+	.fx-line b {
+		font-size: 1.05rem;
 		color: var(--ember-soft);
 	}
 
