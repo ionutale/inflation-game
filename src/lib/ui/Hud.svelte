@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { billions, percent } from '../format';
+	import { countUp } from './motion';
 	import type { WorldState } from '../game/types';
 	import { worldCpi } from '../game/world-view';
 
@@ -62,10 +63,18 @@
 
 	<div class="money" data-testid="hud-money">
 		<span class="mlabel">Treasury</span>
-		<b class="mvalue mono" data-testid="hud-treasury">{billions(world.money)}</b>
+		<b
+			class="mvalue mono"
+			data-testid="hud-treasury"
+			use:countUp={{ value: world.money, format: billions }}
+		></b>
 		<span class="dot">·</span>
 		<span class="mlabel">Income</span>
-		<b class="mvalue mono credit" data-testid="hud-income">+{billions(income)}/day</b>
+		<b
+			class="mvalue mono credit"
+			data-testid="hud-income"
+			use:countUp={{ value: income, format: (n) => `+${billions(n)}/day` }}
+		></b>
 	</div>
 </header>
 

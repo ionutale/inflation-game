@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { motionAllowed } from './motion';
+import { countUp, motionAllowed } from './motion';
 
 describe('motionAllowed', () => {
 	afterEach(() => {
@@ -20,5 +20,37 @@ describe('motionAllowed', () => {
 	it('refuses when the operating system asks for reduced motion', () => {
 		vi.stubGlobal('matchMedia', () => ({ matches: true }));
 		expect(motionAllowed()).toBe(false);
+	});
+});
+
+describe('countUp', () => {
+	afterEach(() => {
+		document.documentElement.classList.remove('no-motion');
+		vi.unstubAllGlobals();
+	});
+
+	it('writes the real value on first paint', () => {
+		const node = document.createElement('b');
+		const action = countUp(node, { value: 4200, format: (n) => `$${n}` });
+		expect(node.textContent).toBe('$4200');
+		action.destroy();
+	});
+
+	it('jumps straight to the final value when motion is off', () => {
+		document.documentElement.classList.add('no-motion');
+		const node = document.createElement('b');
+		const action = countUp(node, { value: 1, format: (n) => `${n}` });
+		action.update({ value: 9, format: (n) => `${n}` });
+		expect(node.textContent).toBe('9');
+		action.destroy();
+	});
+
+	it('does not animate when the value has not changed', () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const node = document.createElement('b');
+		const action = countUp(node, { value: 7, format: (n) => `${n}` });
+		action.update({ value: 7, format: (n) => `${n}` });
+		expect(node.textContent).toBe('7');
+		action.destroy();
 	});
 });

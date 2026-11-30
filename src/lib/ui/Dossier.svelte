@@ -5,6 +5,7 @@
 	import { phaseProgress } from '../game/phases';
 	import { sfx } from '../audio/sound';
 	import { buzz } from '../haptics';
+	import { countUp } from './motion';
 
 	interface Props {
 		row: CountryRow;
@@ -217,15 +218,19 @@
 		<div class="pair">
 			<div>
 				<p class="label">The world sees</p>
-				{#key country.perceivedInflation}
-					<p class="big mono bump" data-testid="dossier-perceived">{percent(country.perceivedInflation)}</p>
-				{/key}
+				<p
+					class="big mono"
+					data-testid="dossier-perceived"
+					use:countUp={{ value: country.perceivedInflation, format: percent }}
+				></p>
 			</div>
 			<div class="right">
 				<p class="label">Really happening</p>
-				{#key country.trueInflation}
-					<p class="big mono ember bump" data-testid="dossier-true">{percent(country.trueInflation)}</p>
-				{/key}
+				<p
+					class="big mono ember"
+					data-testid="dossier-true"
+					use:countUp={{ value: country.trueInflation, format: percent }}
+				></p>
 			</div>
 		</div>
 		<div class="gap">
@@ -244,13 +249,15 @@
 	<section class="money">
 		<div class="kv">
 			<span>Your treasury</span>
-			{#key money}
-				<b class="mono bump" data-testid="dossier-treasury">{billions(money)}</b>
-			{/key}
+			<b class="mono" data-testid="dossier-treasury" use:countUp={{ value: money, format: billions }}></b>
 		</div>
 		<div class="kv">
 			<span>Income</span>
-			<b class="mono credit" data-testid="dossier-income">+{billions(income)}/day</b>
+			<b
+			class="mono credit"
+			data-testid="dossier-income"
+			use:countUp={{ value: income, format: (n) => `+${billions(n)}/day` }}
+		></b>
 		</div>
 		<p class="hint">Your money comes from countries that are already inflating. Print into one and it pays you back.</p>
 	</section>

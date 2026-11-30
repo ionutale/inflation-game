@@ -10,3 +10,58 @@ export function motionAllowed(): boolean {
 	if (document.documentElement.classList.contains('no-motion')) return false;
 	return !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 }
+
+export interface CountUpParams {
+	value: number;
+	format: (value: number) => string;
+	duration?: number;
+}
+
+/**
+ * A Svelte action for numbers that matter: write the value instantly on first
+ * paint (the number is never briefly a lie), then tween between values when it
+ * changes. Respects the motion switch.
+ */
+export function countUp(node: HTMLElement, params: CountUpParams) {
+	let shown = params.value;
+	let frame = 0;
+	node.textContent = params.format(params.value);
+
+	function stop(): void {
+		if (frame) cancelAnimationFrame(frame);
+		frame = 0;
+	}
+
+	function update(next: CountUpParams): void {
+		const from = shown;
+		const to = next.value;
+		const duration = next.duration ?? 200;
+
+		if (!motionAllowed() || duration <= 0 || Math.abs(to - from) < 1e-9) {
+			stop();
+			shown = to;
+			node.textContent = next.format(to);
+			return;
+		}
+
+		stop();
+		const started = performance.now();
+		const step = (now: number) => {
+			const progress = Math.min(1, (now - started) / duration);
+			const eased = 1 - Math.pow(1 - progress, 3);
+			const value = from + (to - from) * eased;
+			shown = value;
+			node.textContent = next.format(value);
+			if (progress < 1) {
+				frame = requestAnimationFrame(step);
+			} else {
+				frame = 0;
+				shown = to;
+				node.textContent = next.format(to);
+			}
+		};
+		frame = requestAnimationFrame(step);
+	}
+
+	return { update, destroy: stop };
+}
