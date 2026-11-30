@@ -84,8 +84,9 @@ export function spreadOnce(
 			...country,
 			trueInflation: Math.max(0, country.trueInflation + delta.inflation),
 			currencyPressure: clamp01(country.currencyPressure + delta.pressure),
-			// Replaced, not accumulated: it is recomputed from neighbours daily.
-			externalPressure: Math.min(1, delta.pressure),
+			// Recomputed from neighbours daily — unless there is no safe haven left,
+			// in which case every currency stays a flight risk.
+			externalPressure: state.lastAnchor ? 1 : Math.min(1, delta.pressure),
 			wageIndexation: Math.min(0.95, country.wageIndexation + delta.indexation)
 		};
 	}

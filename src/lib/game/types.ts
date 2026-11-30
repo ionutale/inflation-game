@@ -109,6 +109,8 @@ export interface WorldState {
 	credibility: number;
 	/** The shared euro index, 100 at creation. */
 	euroFx: number;
+	/** Every reserve issuer is in crisis: there is nowhere left to run. */
+	lastAnchor: boolean;
 	/** Each country's pre-normalisation import weight, max-normalised to 0..1. */
 	openness: Record<CountryId, number>;
 	countries: Record<CountryId, CountryState>;

@@ -99,6 +99,9 @@ export const FX_PRESSURE_GAIN = 260;
 /** Annual percent added when import cover is gone, before dollarisation. */
 export const FX_RUN_GAIN = 1400;
 
+/** Annual percent of depreciation added per point of inflation above 10%. */
+export const FX_INFLATION_GAIN = 0.35;
+
 /** Extra depreciation when world credibility falls: a global risk premium. */
 export const FX_CRED_RISK = 0.5;
 

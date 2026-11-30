@@ -18,7 +18,9 @@ export const STAGNANT_AFTER_DAYS = 400;
 
 function inCrisis(state: WorldState, id: CountryId): boolean {
 	const country = state.countries[id];
-	return !country || CRISIS.has(country.phase);
+	if (!country) return true;
+	// An abandoned currency is a failed currency, whatever its phase says.
+	return state.lost[id] === true || CRISIS.has(country.phase);
 }
 
 /**
@@ -33,6 +35,9 @@ export function updateEndgame(state: WorldState): WorldState {
 	// The Last Anchor: with no safe haven left, there is nowhere to run to, and
 	// every solvent currency becomes a flight risk at once.
 	if (RESERVE_ISSUERS.every((id) => inCrisis(next, id))) {
+		// Sticky: once there is no safe haven, every currency is a flight risk
+		// until it dies. Without the flag, the next day's spread would reset it.
+		next.lastAnchor = true;
 		for (const country of Object.values(next.countries)) {
 			if (country.phase === 'default' || country.phase === 'fallen') continue;
 			country.externalPressure = Math.max(country.externalPressure, 1);

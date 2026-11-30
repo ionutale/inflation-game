@@ -41,13 +41,19 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 
 describe('annualDepreciation', () => {
 	it('is a slow crawl in calm', () => {
-		const value = annualDepreciation(base({ currencyPressure: 0.2, reserves: 8 }), 100);
+		const value = annualDepreciation(
+			base({ currencyPressure: 0.2, reserves: 8, trueInflation: 5 }),
+			100
+		);
 		expect(value).toBeCloseTo(4, 0);
 	});
 
 	it('accelerates through warming and acute', () => {
-		const warming = annualDepreciation(base({ currencyPressure: 0.55 }), 100);
-		const acute = annualDepreciation(base({ currencyPressure: 0.8, reserves: 3 }), 100);
+		const warming = annualDepreciation(base({ currencyPressure: 0.55, trueInflation: 5 }), 100);
+		const acute = annualDepreciation(
+			base({ currencyPressure: 0.8, reserves: 3, trueInflation: 5 }),
+			100
+		);
 		expect(warming).toBeGreaterThan(8);
 		expect(warming).toBeLessThan(13);
 		expect(acute).toBeGreaterThan(40);
@@ -55,8 +61,17 @@ describe('annualDepreciation', () => {
 	});
 
 	it('runs past 800% when import cover is gone', () => {
-		const value = annualDepreciation(base({ currencyPressure: 1, reserves: 0.8 }), 100);
+		const value = annualDepreciation(
+			base({ currencyPressure: 1, reserves: 0.8, trueInflation: 5 }),
+			100
+		);
 		expect(value).toBeGreaterThan(800);
+	});
+
+	it('follows established inflation instead of waiting for pressure', () => {
+		const low = annualDepreciation(base({ currencyPressure: 0.2, trueInflation: 5 }), 100);
+		const high = annualDepreciation(base({ currencyPressure: 0.2, trueInflation: 274 }), 100);
+		expect(high).toBeGreaterThan(low + 50);
 	});
 
 	it('adds a world risk premium when credibility breaks', () => {

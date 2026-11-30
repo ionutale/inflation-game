@@ -1,6 +1,7 @@
 import {
 	FX_CRAWL,
 	FX_CRED_RISK,
+	FX_INFLATION_GAIN,
 	FX_PRESSURE_GAIN,
 	FX_RUN_GAIN,
 	PEG_BREAK,
@@ -29,10 +30,13 @@ export function annualDepreciation(country: CountryState, credibility: number): 
 
 	const crawl = FX_CRAWL;
 	const fromPressure = FX_PRESSURE_GAIN * Math.pow(Math.max(0, pressure - 0.4), 2);
+	// Prices and the rate are the same fact seen twice: once inflation is
+	// established, the currency follows it rather than waiting for pressure.
+	const fromInflation = FX_INFLATION_GAIN * Math.max(0, finite(country.trueInflation) - 10);
 	const fromRun = FX_RUN_GAIN * Math.max(0, 1 - reserves / 2) * (1 + 3 * dollarization);
 	const risk = 1 + FX_CRED_RISK * (Math.max(0, 60 - Math.min(100, Math.max(0, credibility))) / 60);
 
-	return Math.max(0, (crawl + fromPressure + fromRun) * risk);
+	return Math.max(0, (crawl + fromPressure + fromInflation + fromRun) * risk);
 }
 
 export function premiumOf(country: Pick<CountryState, 'fx' | 'officialFx'>): number {

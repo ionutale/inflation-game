@@ -48,6 +48,7 @@ export function loadWorld(): WorldState | null {
 /** Old saves predate the currency; fill what is missing without reordering keys. */
 function normalise(world: WorldState): WorldState {
 	if (typeof world.euroFx !== 'number') world.euroFx = 100;
+	if (typeof world.lastAnchor !== 'boolean') world.lastAnchor = false;
 	if (!world.openness) world.openness = {};
 	for (const country of Object.values(world.countries)) {
 		if (typeof country.fx !== 'number') country.fx = 100;

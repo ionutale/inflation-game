@@ -77,6 +77,7 @@ export function createWorld(options: {
 		money: STARTING_MONEY,
 		credibility: STARTING_CREDIBILITY,
 		euroFx: 100,
+		lastAnchor: false,
 		openness,
 		countries: states,
 		events: [],

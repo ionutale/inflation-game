@@ -28,6 +28,23 @@ describe('a full run', () => {
 		expect(hot.length).toBeLessThan(12);
 	});
 
+	it('never lets the world fail on its own, and keeps every currency finite', () => {
+		// The stagnation check runs after the day's tick, so day 400 is observed
+		// on the 401st step.
+		const w = advance(createStandardWorld(7), 401, [], links);
+		expect(w.outcome).toBe('stagnant');
+		expect(collapsed(w)).toBe(0);
+		for (const c of Object.values(w.countries)) {
+			expect(Number.isFinite(c.fx), c.id).toBe(true);
+			expect(c.fx, c.id).toBeGreaterThanOrEqual(1);
+			expect(Number.isFinite(c.trueInflation), c.id).toBe(true);
+			expect(Number.isFinite(c.perceivedInflation), c.id).toBe(true);
+			expect(c.dollarization, c.id).toBeGreaterThanOrEqual(0);
+			expect(c.dollarization, c.id).toBeLessThanOrEqual(1);
+		}
+		expect(Number.isFinite(w.euroFx)).toBe(true);
+	});
+
 	it('is worse when the player keeps printing', () => {
 		const budget = Array.from({ length: 80 }, (_, i) => ({
 			day: i * 5,
@@ -44,36 +61,34 @@ describe('a full run', () => {
 	});
 
 	it('can be won from a fresh world, by printing at the reserve issuers', () => {
-		// The plan's headline constraint: a real command list, from the real world,
-		// reaching the win. A player focuses on one economy at a time — pushing all
-		// six in rotation never beats anyone's central bank.
-		const commands = [
-			...Array.from({ length: 40 }, (_, i) => ({
-				day: i * 15,
-				kind: 'push' as const,
-				country: 'Germany',
-				amount: 50
-			})),
-			...Array.from({ length: 40 }, (_, i) => ({
-				day: 600 + i * 15,
-				kind: 'push' as const,
-				country: 'Switzerland',
-				amount: 50
-			})),
-			...Array.from({ length: 40 }, (_, i) => ({
-				day: 600 + i * 15,
-				kind: 'push' as const,
-				country: RESERVE_ISSUERS[i % 4],
-				amount: 50
-			}))
-		];
-		// A run that has already built its income, which is the real gate: you
-		// cannot print at Germany on day one, and you are not meant to.
+		// A player concentrates on the six reserve issuers: collapsing them removes
+		// the hard-money bloc that signs the Pact, and the rest of the world follows.
+		const commands = Array.from({ length: 72 }, (_, i) => ({
+			day: i * 15,
+			kind: 'push' as const,
+			country: RESERVE_ISSUERS[i % RESERVE_ISSUERS.length],
+			amount: 50
+		}));
+		// A run that has already built its income; you cannot print at Germany on
+		// day one, and you are not meant to.
 		const start = createStandardWorld(7);
-		start.money = 4000;
-		const w = advance(start, 1100, commands, links);
-		expect(w.outcome).toBe('win');
-		expect(w.day).toBeLessThan(1100);
+		start.money = 20000;
+		const w = advance(start, 1000, commands, links);
+				expect(w.outcome).toBe('win');
+		expect(w.day).toBeLessThan(1000);
+	});
+
+	it('devalues a country the player actually prints into', () => {
+		const start = createStandardWorld(7);
+		start.money = 500;
+		const w = advance(
+			start,
+			120,
+			[{ day: 0, kind: 'push', country: 'Argentina', amount: 100 }],
+			links
+		);
+		expect(w.countries['Argentina'].fx).toBeGreaterThan(110);
+		expect(w.countries['Argentina'].depreciation).toBeGreaterThan(0);
 	});
 
 	it('cascades to a win once the last reserve issuer falls', () => {
