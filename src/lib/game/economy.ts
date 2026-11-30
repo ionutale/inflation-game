@@ -11,6 +11,8 @@ import {
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
 	PASS_THROUGH_CAP,
+	REAL_CAP,
+	REAL_FLOOR,
 	PRICE_DRIFT,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
@@ -20,6 +22,7 @@ import {
 	UNREST_RATE
 } from './balance';
 import { premiumOf, stepCurrency } from './fx';
+import { stepMacro } from './macro';
 import { pressureTarget } from './pressure';
 import type { Modifiers } from './evolutions';
 import type { CountryState, WorldState } from './types';
@@ -50,6 +53,9 @@ export function tickCountry(
 	// The currency moves first: it is the channel through which the world's
 	// judgement about this economy reaches its shops.
 	const stepped = stepCurrency(c, state.credibility, state.euroFx);
+	// Beliefs, the policy rate and the debt move before prices do.
+	const macro = stepMacro(stepped, state.credibility);
+	const anticipated = macro.expectedInflation;
 	const openness = clamp(state.openness[c.id] ?? 0.5, 0, 1);
 	const marketPp = Math.min(
 		PASS_THROUGH_CAP,
@@ -70,14 +76,19 @@ export function tickCountry(
 	// Only the player's money, or its lingering effect, can outrun that.
 	const active = state.day < stepped.pushedUntil || pushed > 0 || stepped.pushBacklog > 0.01;
 
+	// Wages chase what people expect, not what is happening; that is why a
+	// believable lie can hold the spiral down for a while.
 	const spiral =
-		stepped.wageIndexation * (1 + mods.indexation) * stepped.trueInflation * INDEXATION_FEEDBACK;
+		stepped.wageIndexation * (1 + mods.indexation) * anticipated * INDEXATION_FEEDBACK;
 	const arriving = Math.min(stepped.pushBacklog, PUSH_FLOW * (1 + mods.push));
 	const pushBacklog = Math.max(0, stepped.pushBacklog - arriving);
 	// Both forces are proportional to the inflation rate, so the country's fate is
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
-	const stabiliser = stepped.cbIndependence * stepped.perceivedInflation * STABILISE;
+	const realRate = macro.policyRate - anticipated;
+	const realFactor = clamp(1 + realRate / 50, REAL_FLOOR, REAL_CAP);
+	const stabiliser =
+		stepped.cbIndependence * stepped.perceivedInflation * STABILISE * realFactor;
 
 	// A dollarised economy cannot be taxed by inflation: the same push moves
 	// prices less because fewer people hold the local money.
@@ -117,7 +128,7 @@ export function tickCountry(
 		? stepped.perceivedInflation
 		: Math.max(0, publishedTruth * (1 - concealed));
 
-	const withInflation = { ...stepped, trueInflation };
+	const withInflation = { ...macro, trueInflation };
 	const target = pressureTarget(withInflation);
 	const pressure = clamp(
 		stepped.currencyPressure + (target - stepped.currencyPressure) * PRESSURE_RATE,
@@ -149,8 +160,8 @@ export function tickCountry(
 	// contracts, and it only unwinds slowly once prices are under control.
 	const wageIndexation = clamp(
 		stepped.wageIndexation +
-			(active && trueInflation > 20 ? INDEXATION_GROWTH * (trueInflation / 100) : 0) -
-			(trueInflation < 20 || !active ? INDEXATION_DECAY : 0),
+			(active && anticipated > 20 ? INDEXATION_GROWTH * (anticipated / 100) : 0) -
+			(anticipated < 20 || !active ? INDEXATION_DECAY : 0),
 		0,
 		0.95
 	);
@@ -169,7 +180,7 @@ export function tickCountry(
 			: Math.max(dollarTarget, current - DOLLAR_DECAY);
 
 	return {
-		...stepped,
+		...macro,
 		trueInflation,
 		perceivedInflation,
 		currencyPressure: pressure,

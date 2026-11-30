@@ -127,6 +127,54 @@ describe('currency reaches prices', () => {
 		expect(country.dollarization).toBeGreaterThanOrEqual(0);
 	});
 
+	it('lets wages chase expectations, not the truth', () => {
+		const calm = tickCountry(
+			base({ pushedUntil: 200, wageIndexation: 0.8, expectedInflation: 5, trueInflation: 100 }),
+			0.001,
+			openState,
+			0
+		);
+		const expectant = tickCountry(
+			base({ pushedUntil: 200, wageIndexation: 0.8, expectedInflation: 200, trueInflation: 100 }),
+			0.001,
+			openState,
+			0
+		);
+		expect(expectant.trueInflation).toBeGreaterThan(calm.trueInflation + 1);
+	});
+
+	it('disinflates worse when the bank has been captured', () => {
+		let captured = base({
+			cbIndependence: 0.05,
+			pushedUntil: 400,
+			expectedInflation: 300,
+			trueInflation: 300,
+			perceivedInflation: 300,
+			wageIndexation: 0.6
+		});
+		let credible = base({
+			cbIndependence: 0.95,
+			pushedUntil: 400,
+			expectedInflation: 300,
+			trueInflation: 300,
+			perceivedInflation: 300,
+			wageIndexation: 0.6
+		});
+		for (let day = 0; day < 60; day++) {
+			const state = { ...openState, day };
+			captured = tickCountry(captured, 0.001, state, 0);
+			credible = tickCountry(credible, 0.001, state, 0);
+		}
+		expect(captured.trueInflation).toBeGreaterThan(credible.trueInflation);
+	});
+
+	it('updates beliefs, rates and debt once a day', () => {
+		const after = tickCountry(base(), 0.001, openState, 0);
+		expect(Number.isFinite(after.expectedInflation)).toBe(true);
+		expect(Number.isFinite(after.policyRate)).toBe(true);
+		expect(Number.isFinite(after.debtToGdp)).toBe(true);
+	});
+
 	it('makes printing buy less once the economy has dollarised', () => {
 		const local = tickCountry(
 			base({ pushedUntil: 100, pushBacklog: 40, dollarization: 0 }),
