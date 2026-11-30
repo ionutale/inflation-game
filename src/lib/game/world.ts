@@ -1,5 +1,5 @@
 import { COUNTRIES, type CountryRow } from './content/countries';
-import { NEUTRAL_RATE } from './balance';
+import { policyFor } from './macro';
 import { regimeOf } from './content/fx';
 import { statsFor, type CountryStats } from './content/stats';
 import type { CountryId, CountryPhase, CountryState, WorldState } from './types';
@@ -58,7 +58,7 @@ export function createWorld(options: {
 			depreciation: 0,
 			devaluation: 0,
 			expectedInflation: s.startingInflation,
-			policyRate: NEUTRAL_RATE,
+			policyRate: policyFor(s.startingInflation, s.cbIndependence),
 			fxRegime: regimeOf(row.name),
 			dollarization: regimeOf(row.name) === 'dollarized' ? 1 : 0
 		};

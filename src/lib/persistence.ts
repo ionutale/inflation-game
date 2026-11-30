@@ -1,5 +1,5 @@
 import type { WorldState } from './game/types';
-import { NEUTRAL_RATE } from './game/balance';
+import { policyFor } from './game/macro';
 import { regimeOf } from './game/content/fx';
 
 export const SAVE_KEY = 'inflation-game.save.v1';
@@ -57,10 +57,12 @@ function normalise(world: WorldState): WorldState {
 		if (typeof country.dollarization !== 'number') country.dollarization = 0;
 		if (typeof country.depreciation !== 'number') country.depreciation = 0;
 		if (typeof country.devaluation !== 'number') country.devaluation = 0;
-		if (typeof country.expectedInflation !== 'number') {
-			country.expectedInflation = country.trueInflation;
+		if (!Number.isFinite(country.expectedInflation)) {
+			country.expectedInflation = Number.isFinite(country.trueInflation) ? country.trueInflation : 0;
 		}
-		if (typeof country.policyRate !== 'number') country.policyRate = NEUTRAL_RATE;
+		if (!Number.isFinite(country.policyRate)) {
+			country.policyRate = policyFor(country.expectedInflation, country.cbIndependence);
+		}
 		if (!country.fxRegime) country.fxRegime = regimeOf(country.id);
 	}
 	return world;

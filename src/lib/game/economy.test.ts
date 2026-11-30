@@ -168,6 +168,34 @@ describe('currency reaches prices', () => {
 		expect(captured.trueInflation).toBeGreaterThan(credible.trueInflation);
 	});
 
+	it('stabilises less when high expectations push the real rate negative', () => {
+		const low = tickCountry(
+			base({
+				pushedUntil: 200,
+				wageIndexation: 0,
+				capture: 0,
+				perceivedInflation: 100,
+				expectedInflation: 30
+			}),
+			0.001,
+			openState,
+			0
+		);
+		const high = tickCountry(
+			base({
+				pushedUntil: 200,
+				wageIndexation: 0,
+				capture: 0,
+				perceivedInflation: 100,
+				expectedInflation: 300
+			}),
+			0.001,
+			openState,
+			0
+		);
+		expect(high.trueInflation).toBeGreaterThan(low.trueInflation);
+	});
+
 	it('updates beliefs, rates and debt once a day', () => {
 		const after = tickCountry(base(), 0.001, openState, 0);
 		expect(Number.isFinite(after.expectedInflation)).toBe(true);

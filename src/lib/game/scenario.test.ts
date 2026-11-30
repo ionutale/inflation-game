@@ -67,6 +67,18 @@ describe('a full run', () => {
 		expect(captured.policyRate - captured.expectedInflation).toBeLessThan(0);
 	});
 
+	it('lets debt alone put a calm country on the road to a run', () => {
+		const start = createStandardWorld(7);
+		const country = start.countries['Switzerland'];
+		country.debtToGdp = 400;
+		country.trueInflation = 2.5;
+		country.perceivedInflation = 2.5;
+		country.expectedInflation = 2.5;
+		const w = advance(start, 700, [], links);
+		const after = w.countries['Switzerland'];
+		expect(['acute', 'run', 'default']).toContain(after.phase);
+	});
+
 	it('keeps beliefs, rates and debt inside their bounds', () => {
 		const w = advance(createStandardWorld(3), 900, [], links);
 		for (const c of Object.values(w.countries)) {

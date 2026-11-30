@@ -2,6 +2,7 @@ import { COUNTRIES } from './content/countries';
 import { ORIGINS, type Origin, type OriginId } from './content/origins';
 import type { TradeLinks } from './trade';
 import type { CountryId, WorldState } from './types';
+import { policyFor } from './macro';
 import { worldFromContent } from './world';
 
 export { ORIGINS };
@@ -47,6 +48,13 @@ export function startWorld(options: {
 		chosen.dollarization = chosen.fxRegime === 'dollarized' ? 1 : 0;
 		chosen.trueInflation = Math.max(chosen.trueInflation, 40);
 		chosen.perceivedInflation = chosen.trueInflation;
+	// Every origin changes what people earn or believe: reseed expectations and
+	// the rate so the first dossier is the world the player actually starts in.
+	for (const country of Object.values(world.countries)) {
+		country.expectedInflation = country.perceivedInflation;
+		country.policyRate = policyFor(country.expectedInflation, country.cbIndependence);
+	}
+
 		chosen.phase = 'acute';
 	}
 

@@ -1,5 +1,6 @@
 import {
 	CAGAN,
+	DEBT_EROSION_MAX,
 	DEBT_MAX,
 	DEBT_RISK,
 	EXPECT_LEARNING,
@@ -7,6 +8,8 @@ import {
 	MONEY_BASE,
 	NEUTRAL_RATE,
 	POLICY_MAX,
+	REAL_CAP,
+	REAL_FLOOR,
 	PRESSURE_RISK,
 	PRIMARY_DEFICIT,
 	TAYLOR_SLOPE
@@ -47,6 +50,11 @@ export function policyFor(expected: number, cbIndependence: number): number {
 
 export function realRateOf(policy: number, expected: number): number {
 	return finite(policy) - Math.max(0, finite(expected));
+}
+
+/** How much of its stabilising power the bank keeps, given the real rate. */
+export function realStabiliserFactor(real: number): number {
+	return Math.min(REAL_CAP, Math.max(REAL_FLOOR, 1 + finite(real) / 50));
 }
 
 /**
@@ -90,7 +98,9 @@ export function stepMacro(country: CountryState, credibility: number): CountrySt
 	const primary = PRIMARY_DEFICIT * (1 - clamp(finite(country.fiscalRoom), 0, 1));
 	// Nominal rates are not the debt arithmetic: GDP inflates too. The burden is
 	// the real rate plus the risk spread, minus real growth.
-	const burden = real + risk - GROWTH;
+	// Much debt is indexed or foreign-currency: inflation cannot wipe the whole
+	// stock, so erosion is capped. Otherwise printing would be its own reward.
+	const burden = Math.max(-DEBT_EROSION_MAX, real + risk) - GROWTH;
 	const nextDebt = clamp(debt + (debt * burden) / 100 / 365 + (primary - seigniorage) / 365, 0, DEBT_MAX);
 
 	return {

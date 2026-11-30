@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { difficultyOf, ORIGINS, startWorld } from './origins';
 import { worldFromContent } from './world';
+import { policyFor } from './macro';
 
 const links = {};
 const make = (origin: 'stimulus' | 'energy' | 'war' | 'emerging', country = 'Argentina') =>
@@ -31,6 +32,22 @@ describe('origins', () => {
 	it('carries openness into the world it builds', () => {
 		const world = worldFromContent({ seed: 7, links, openness: { Argentina: 0.7 } });
 		expect(world.openness['Argentina']).toBeCloseTo(0.7, 6);
+	});
+
+	it('seeds beliefs and the rate from the opening crisis', () => {
+		const world = make('stimulus', 'Switzerland');
+		for (const country of Object.values(world.countries)) {
+			expect(country.expectedInflation, country.id).toBeCloseTo(country.perceivedInflation, 6);
+			expect(country.policyRate, country.id).toBeCloseTo(
+				policyFor(country.expectedInflation, country.cbIndependence),
+				6
+			);
+		}
+		const emerging = make('emerging', 'Argentina');
+		expect(emerging.countries['Chile'].expectedInflation).toBeCloseTo(
+			emerging.countries['Chile'].perceivedInflation,
+			6
+		);
 	});
 
 	it('gives hard-currency starts the regime they really have', () => {

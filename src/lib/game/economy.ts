@@ -11,8 +11,6 @@ import {
 	INDEXATION_FEEDBACK,
 	INDEXATION_GROWTH,
 	PASS_THROUGH_CAP,
-	REAL_CAP,
-	REAL_FLOOR,
 	PRICE_DRIFT,
 	PRESSURE_RATE,
 	PUSH_TO_INFLATION,
@@ -22,7 +20,7 @@ import {
 	UNREST_RATE
 } from './balance';
 import { premiumOf, stepCurrency } from './fx';
-import { stepMacro } from './macro';
+import { realStabiliserFactor, stepMacro } from './macro';
 import { pressureTarget } from './pressure';
 import type { Modifiers } from './evolutions';
 import type { CountryState, WorldState } from './types';
@@ -86,7 +84,7 @@ export function tickCountry(
 	// decided by which coefficient is larger: a credible central bank (high
 	// `cbIndependence`) always outruns indexation, and a captured one never does.
 	const realRate = macro.policyRate - anticipated;
-	const realFactor = clamp(1 + realRate / 50, REAL_FLOOR, REAL_CAP);
+	const realFactor = realStabiliserFactor(realRate);
 	const stabiliser =
 		stepped.cbIndependence * stepped.perceivedInflation * STABILISE * realFactor;
 

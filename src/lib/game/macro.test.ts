@@ -5,6 +5,7 @@ import {
 	interestBurden,
 	policyFor,
 	realRateOf,
+	realStabiliserFactor,
 	stepMacro
 } from './macro';
 import type { CountryState } from './types';
@@ -84,6 +85,14 @@ describe('the policy rate', () => {
 	});
 });
 
+describe('the real-rate multiplier on stabilisation', () => {
+	it('floors, passes through, and caps', () => {
+		expect(realStabiliserFactor(-300)).toBe(0.25);
+		expect(realStabiliserFactor(0)).toBe(1);
+		expect(realStabiliserFactor(100)).toBe(2);
+	});
+});
+
 describe('the inflation tax', () => {
 	it('peaks in the middle and falls at both ends', () => {
 		const low = inflationTax(10);
@@ -125,6 +134,19 @@ describe('the fiscal step', () => {
 		const heavy = base({ debtToGdp: 160, policyRate: 20, currencyPressure: 0.8 });
 		const light = base({ debtToGdp: 40, policyRate: 20, currencyPressure: 0.1 });
 		expect(interestBurden(heavy)).toBeGreaterThan(interestBurden(light));
+	});
+
+	it('cannot erase debt faster than the erosion cap, however high inflation runs', () => {
+		let c = base({
+			debtToGdp: 120,
+			expectedInflation: 400,
+			perceivedInflation: 400,
+			cbIndependence: 0.05,
+			currencyPressure: 0.8,
+			fiscalRoom: 0.2
+		});
+		for (let day = 0; day < 365; day++) c = stepMacro(c, 50);
+		expect(c.debtToGdp).toBeGreaterThan(80);
 	});
 
 	it('keeps debt bounded and finite', () => {

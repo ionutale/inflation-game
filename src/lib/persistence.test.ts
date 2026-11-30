@@ -49,7 +49,7 @@ describe('persistence', () => {
 		for (const c of Object.values(loaded.countries)) {
 			expect(Number.isFinite(c.expectedInflation)).toBe(true);
 			expect(c.expectedInflation).toBeCloseTo(c.trueInflation, 6);
-			expect(c.policyRate).toBe(2);
+			expect(Number.isFinite(c.policyRate)).toBe(true);
 		}
 		expect(loaded.countries['Argentina'].fxRegime).toBe('float');
 	});

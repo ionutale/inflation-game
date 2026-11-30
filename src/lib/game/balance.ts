@@ -40,7 +40,7 @@ export const PRESSURE_RATE = 0.01;
 export const PRESSURE_TARGET_INFLATION = 0.005;
 
 /** Target pressure from debt: 100 points above 60% of GDP adds 0.25. */
-export const PRESSURE_TARGET_DEBT = 0.001;
+export const PRESSURE_TARGET_DEBT = 0.003;
 
 /** Unrest added per day per 100% of true inflation. */
 export const UNREST_RATE = 0.01;
@@ -188,3 +188,6 @@ export const PRESSURE_RISK = 2;
 
 /** Debt as a share of GDP cannot exceed this. */
 export const DEBT_MAX = 400;
+
+/** Most of the debt stock inflation can wipe out in a year, percent. */
+export const DEBT_EROSION_MAX = 10;

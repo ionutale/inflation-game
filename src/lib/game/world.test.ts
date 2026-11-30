@@ -37,11 +37,14 @@ describe('createWorld', () => {
 		}
 	});
 
-	it('opens with expectations at today’s inflation and a neutral rate', () => {
-		for (const c of Object.values(world().countries)) {
+	it('opens with expectations at today’s inflation and a matching rate', () => {
+		const built = world();
+		for (const c of Object.values(built.countries)) {
 			expect(c.expectedInflation, c.id).toBeCloseTo(c.trueInflation, 6);
-			expect(c.policyRate, c.id).toBe(2);
+			expect(Number.isFinite(c.policyRate), c.id).toBe(true);
 		}
+		// Argentina opens in crisis, so its bank cannot be at a calm 2%.
+		expect(built.countries['Argentina'].policyRate).toBeGreaterThan(10);
 	});
 
 	it('is deterministic for a seed', () => {
