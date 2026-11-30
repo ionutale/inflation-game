@@ -21,6 +21,29 @@ describe('persistence', () => {
 		expect(loadWorld()).toBeNull();
 	});
 
+	it('gives a pre-currency save a coherent currency', () => {
+		const legacy = world();
+		for (const country of Object.values(legacy.countries)) {
+			delete (country as Partial<typeof country>).fx;
+			delete (country as Partial<typeof country>).officialFx;
+			delete (country as Partial<typeof country>).dollarization;
+			delete (country as Partial<typeof country>).depreciation;
+		}
+		delete (legacy as Partial<typeof legacy>).euroFx;
+		delete (legacy as Partial<typeof legacy>).openness;
+		localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, world: legacy }));
+
+		const loaded = loadWorld()!;
+		expect(loaded.euroFx).toBe(100);
+		expect(loaded.openness).toEqual({});
+		for (const c of Object.values(loaded.countries)) {
+			expect(c.fx).toBe(100);
+			expect(c.officialFx).toBe(100);
+			expect(c.dollarization).toBe(0);
+			expect(c.depreciation).toBe(0);
+		}
+	});
+
 	it('clears', () => {
 		saveWorld(world());
 		clearWorld();

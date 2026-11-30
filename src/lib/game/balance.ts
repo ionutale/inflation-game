@@ -89,3 +89,54 @@ export const IMF_COOLDOWN = 240;
 
 /** Grace after a capture before the world can notice and call the Fund. */
 export const IMF_GRACE = 30;
+
+/** Annual percent a floating currency drifts down even in calm markets. */
+export const FX_CRAWL = 4;
+
+/** Annual percent added at pressure 1, quadratic above pressure 0.4. */
+export const FX_PRESSURE_GAIN = 300;
+
+/** Annual percent added when import cover is gone, before dollarisation. */
+export const FX_RUN_GAIN = 1400;
+
+/** Extra depreciation when world credibility falls: a global risk premium. */
+export const FX_CRED_RISK = 0.5;
+
+/** Share of a devaluation that reaches domestic prices. */
+export const FX_PASS_THROUGH = 0.5;
+
+/** Most percentage points a single day of devaluation can add. */
+export const PASS_THROUGH_CAP = 2;
+
+/** How much dollarisation removes from the inflation-tax base. */
+export const DOLLAR_SHRINK = 0.7;
+
+/** Daily speed at which dollarisation rises toward its target. */
+export const DOLLAR_RISE = 0.02;
+
+/** Daily speed at which dollarisation unwinds in calm. */
+export const DOLLAR_DECAY = 0.001;
+
+/** Months of cover a peg spends per day defending at full pressure. */
+export const PEG_DEFENCE = 0.02;
+
+/** Cover (months) below which a peg breaks, before reserves hit zero. */
+export const PEG_BREAK_AT = 1;
+
+/** Fraction the official rate steps down when a peg breaks. */
+export const PEG_BREAK = 0.35;
+
+/** Unrest per day per unit of pressure a euro member cannot devalue away. */
+export const EURO_PRESSURE_UNREST = 0.002;
+
+/** Dollarisation above which a currency can be abandoned. */
+export const FX_LOSS_DOLLARIZATION = 0.85;
+
+/** True inflation above which an abandoned currency is lost. */
+export const FX_LOSS_INFLATION = 200;
+
+/** Parallel premium above which an abandoned currency is lost. */
+export const FX_LOSS_PREMIUM = 1;
+
+/** Unrest per day per unit of parallel premium. */
+export const FX_PREMIUM_UNREST = 0.01;

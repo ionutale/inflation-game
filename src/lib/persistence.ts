@@ -38,10 +38,23 @@ export function loadWorld(): WorldState | null {
 		const blob = JSON.parse(raw) as Partial<Blob>;
 		if (blob.version !== VERSION || !blob.world) return null;
 		if (typeof blob.world.day !== 'number' || !blob.world.countries) return null;
-		return blob.world;
+		return normalise(blob.world);
 	} catch {
 		return null;
 	}
+}
+
+/** Old saves predate the currency; fill what is missing without reordering keys. */
+function normalise(world: WorldState): WorldState {
+	if (typeof world.euroFx !== 'number') world.euroFx = 100;
+	if (!world.openness) world.openness = {};
+	for (const country of Object.values(world.countries)) {
+		if (typeof country.fx !== 'number') country.fx = 100;
+		if (typeof country.officialFx !== 'number') country.officialFx = country.fx;
+		if (typeof country.dollarization !== 'number') country.dollarization = 0;
+		if (typeof country.depreciation !== 'number') country.depreciation = 0;
+	}
+	return world;
 }
 
 export function clearWorld(): void {

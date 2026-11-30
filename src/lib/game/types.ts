@@ -4,6 +4,9 @@ export type CountryId = string;
 
 export type CountryPhase = 'calm' | 'warming' | 'acute' | 'run' | 'default' | 'fallen';
 
+/** What a country can do with its own money. */
+export type FxRegime = 'float' | 'peg' | 'euro' | 'dollarized';
+
 export interface CountryState {
 	id: CountryId;
 	phase: CountryPhase;
@@ -33,6 +36,16 @@ export interface CountryState {
 	daysInPhase: number;
 	/** Pressure imported from neighbours in a currency run, 0..1. */
 	externalPressure: number;
+	/** Market exchange-rate index: 100 at world creation, higher is weaker. */
+	fx: number;
+	/** The rate the state reports and uses for official imports. */
+	officialFx: number;
+	/** 0..1 share of the economy priced in foreign money. */
+	dollarization: number;
+	/** Last day's annualised market depreciation, for the dossier. */
+	depreciation: number;
+	/** What this country can do with its own money. */
+	fxRegime: FxRegime;
 	/** Capital controls are on: this country's trade links are halved. */
 	controls: boolean;
 	/** Day until which the IMF is watching this country, so it is not rescued twice. */
@@ -94,6 +107,10 @@ export interface WorldState {
 	money: number;
 	/** 0..100. The world's belief that prices are under control. */
 	credibility: number;
+	/** The shared euro index, 100 at creation. */
+	euroFx: number;
+	/** Each country's pre-normalisation import weight, max-normalised to 0..1. */
+	openness: Record<CountryId, number>;
 	countries: Record<CountryId, CountryState>;
 	events: WorldEvent[];
 	rng: RngState;

@@ -37,6 +37,11 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	pushedUntil: 0,
 	pushBacklog: 0,
 	pushCooldownUntil: 0,
+	fx: 100,
+	officialFx: 100,
+	dollarization: 0,
+	depreciation: 0,
+	fxRegime: 'float',
 	...over
 });
 

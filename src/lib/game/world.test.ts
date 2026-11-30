@@ -25,6 +25,18 @@ describe('createWorld', () => {
 		expect(w.day).toBe(0);
 	});
 
+	it('opens every currency at par, with no devaluation and no dollarisation', () => {
+		const w = world();
+		expect(w.euroFx).toBe(100);
+		for (const c of Object.values(w.countries)) {
+			expect(c.fx, c.id).toBe(100);
+			expect(c.officialFx, c.id).toBe(100);
+			expect(c.depreciation, c.id).toBe(0);
+			expect(c.dollarization, c.id).toBeGreaterThanOrEqual(0);
+			expect(c.dollarization, c.id).toBeLessThanOrEqual(1);
+		}
+	});
+
 	it('is deterministic for a seed', () => {
 		expect(JSON.stringify(world(5))).toBe(JSON.stringify(world(5)));
 		expect(JSON.stringify(world(5))).not.toBe(JSON.stringify(world(6)));

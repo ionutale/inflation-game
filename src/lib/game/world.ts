@@ -49,7 +49,12 @@ export function createWorld(options: {
 			pushBacklog: 0,
 			pushCooldownUntil: 0,
 			daysInPhase: 0,
-			externalPressure: 0
+			externalPressure: 0,
+			fx: 100,
+			officialFx: 100,
+			dollarization: 0,
+			depreciation: 0,
+			fxRegime: 'float'
 		};
 	}
 
@@ -69,6 +74,8 @@ export function createWorld(options: {
 		lastActionDay: 0,
 		money: STARTING_MONEY,
 		credibility: STARTING_CREDIBILITY,
+		euroFx: 100,
+		openness: {},
 		countries: states,
 		events: [],
 		rng: { s: seed }
