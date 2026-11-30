@@ -33,12 +33,18 @@
 	import Objectives from '../lib/ui/Objectives.svelte';
 	import { objectives } from '../lib/game/objectives';
 	import {
+		audioPlayCount,
 		configureAudio,
+		renderBandPeak,
+		renderBedBandPeak,
 		renderBedPeak,
 		renderPeak,
+		renderTail,
+		resetAudioPlayCount,
 		sfx,
 		startBed,
-		stopBed
+		stopBed,
+		unlockAudio
 	} from '../lib/audio/sound';
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import { isDoubleTap } from '../lib/ui/tap';
@@ -367,7 +373,12 @@
 				draw();
 			},
 			audioPeak: (voice) => renderPeak(voice),
+			audioBandPeak: (voice) => renderBandPeak(voice),
+			audioTail: (voice) => renderTail(voice),
 			audioBedPeak: () => renderBedPeak(),
+			audioBedBandPeak: () => renderBedBandPeak(),
+			audioPlays: () => audioPlayCount(),
+			audioResetPlays: () => resetAudioPlayCount(),
 			projectCountry: (name) => {
 				const country = geometry.find((g) => g.name === name);
 				return country ? countryCentroid(view, country) : { x: 0, y: 0, visible: false };
@@ -499,11 +510,13 @@
 	<Start
 		canResume={game.hasSave}
 		onstart={(origin, country) => {
+			unlockAudio();
 			game.begin(origin, country);
 			showTour = !hasOnboarded();
 			if (settings.music) startBed();
 		}}
 		onresume={() => {
+			unlockAudio();
 			game.resume();
 			if (settings.music) startBed();
 		}}

@@ -7,27 +7,33 @@ class FakeParam {
 	set = 0;
 	ramps = 0;
 	targets: number[] = [];
-	setValueAtTime(value: number) {
+	events: { method: string; value?: number; time: number }[] = [];
+	setValueAtTime(value: number, time = 0) {
 		this.value = value;
 		this.set += 1;
+		this.events.push({ method: 'set', value, time });
 		return this;
 	}
-	linearRampToValueAtTime(value: number) {
+	linearRampToValueAtTime(value: number, time = 0) {
 		this.value = value;
 		this.ramps += 1;
+		this.events.push({ method: 'linear', value, time });
 		return this;
 	}
-	exponentialRampToValueAtTime(value: number) {
+	exponentialRampToValueAtTime(value: number, time = 0) {
 		this.value = value;
 		this.ramps += 1;
+		this.events.push({ method: 'exponential', value, time });
 		return this;
 	}
-	setTargetAtTime(value: number) {
+	setTargetAtTime(value: number, time = 0) {
 		this.value = value;
 		this.targets.push(value);
+		this.events.push({ method: 'target', value, time });
 		return this;
 	}
-	cancelScheduledValues() {
+	cancelScheduledValues(time = 0) {
+		this.events.push({ method: 'cancel', time });
 		return this;
 	}
 }
@@ -47,11 +53,15 @@ class FakeGain extends FakeNode {
 class FakeSource extends FakeNode {
 	started = 0;
 	stopped = 0;
-	start(_when = 0, _offset = 0) {
+	startAt: number | null = null;
+	stopAt: number | null = null;
+	start(when = 0, _offset = 0) {
 		this.started += 1;
+		this.startAt = when;
 	}
-	stop(_when = 0) {
+	stop(when = 0) {
 		this.stopped += 1;
+		this.stopAt = when;
 	}
 }
 
@@ -182,6 +192,25 @@ describe('audio engine', () => {
 		expect(ctx.sources.length).toBe(first);
 	});
 
+	it('never ramps to zero, which Web Audio refuses', () => {
+		const { ctx, synth } = engine();
+		for (const voice of VOICES) synth.play(voice, 0);
+		const bad = ctx.params.flatMap((p) =>
+			p.events.filter((event) => event.method === 'exponential' && (event.value ?? 0) <= 0)
+		);
+		expect(bad).toHaveLength(0);
+	});
+
+	it('never schedules a stop before its start', () => {
+		const { ctx, synth } = engine();
+		for (const voice of VOICES) synth.play(voice, 10);
+		for (const source of ctx.sources) {
+			expect(source.startAt, 'started').not.toBeNull();
+			expect(source.stopAt, 'stopped').not.toBeNull();
+			expect(source.stopAt!).toBeGreaterThanOrEqual(source.startAt!);
+		}
+	});
+
 	it('starts the bed once, and stops every layer', () => {
 		const { ctx, synth } = engine();
 		synth.startBed(0);
@@ -193,12 +222,21 @@ describe('audio engine', () => {
 		for (const source of ctx.sources) expect(source.stopped).toBe(1);
 	});
 
-	it('ducks the bed under a push', () => {
+	it('ducks the bed under a push once it has arrived', () => {
 		const { ctx, synth } = engine();
 		synth.startBed(0);
-		synth.play('print', 0.5);
+		synth.play('print', 10);
 		const ducked = ctx.params.some((p) => p.targets.some((value) => value > 0 && value < 0.02));
 		expect(ducked).toBe(true);
+	});
+
+	it('does not cancel the bed’s fade-in with a sting', () => {
+		const { ctx, synth } = engine();
+		synth.startBed(0);
+		const before = ctx.params.reduce((count, p) => count + p.targets.length, 0);
+		synth.play('print', 1);
+		const after = ctx.params.reduce((count, p) => count + p.targets.length, 0);
+		expect(after).toBe(before);
 	});
 
 	it('maps volume onto the master gain', () => {

@@ -10,6 +10,7 @@ import { createEngine, type Engine, type Voice } from './synth';
 let context: AudioContext | null = null;
 let engine: Engine | null = null;
 let settings: Settings = loadSettings();
+let plays = 0;
 
 function api(): typeof AudioContext | null {
 	if (typeof window === 'undefined') return null;
@@ -30,8 +31,16 @@ function ensure(): Engine | null {
 		engine = createEngine(context);
 		engine.setVolume(settings.volume);
 	}
-	if (context.state === 'suspended') void context.resume();
+	if (context.state === 'suspended') void context.resume().catch(() => {});
 	return engine;
+}
+
+/**
+ * Creates and resumes the context inside a real gesture, whatever the music
+ * preference. Safari refuses to unlock audio that was created outside one.
+ */
+export function unlockAudio(): void {
+	ensure();
 }
 
 export function configureAudio(next: Settings): void {
@@ -42,7 +51,23 @@ export function configureAudio(next: Settings): void {
 
 export function sfx(voice: Voice): void {
 	if (!settings.sound) return;
-	ensure()?.play(voice);
+	const active = ensure();
+	if (!active) return;
+	plays += 1;
+	try {
+		active.play(voice);
+	} catch {
+		// A missing node on an old browser must not break the action that made it.
+	}
+}
+
+/** How many sounds have actually been handed to the engine. Test-only. */
+export function audioPlayCount(): number {
+	return plays;
+}
+
+export function resetAudioPlayCount(): void {
+	plays = 0;
 }
 
 /** A low, slow bed. Several quiet layers under a slow filter. */
@@ -71,16 +96,28 @@ function peakOf(buffer: AudioBuffer, from = 0): number {
 
 async function render(
 	seconds: number,
-	build: (engine: Engine) => void
+	build: (engine: Engine) => void,
+	highpass = 0
 ): Promise<{ buffer: AudioBuffer; rate: number } | null> {
 	if (typeof window === 'undefined' || !window.OfflineAudioContext) return null;
 	const rate = 44100;
 	const ctx = new OfflineAudioContext(1, Math.ceil(rate * seconds), rate);
-	const engine = createEngine(ctx);
-	engine.setVolume(1);
+	let output: AudioNode = ctx.destination;
+	if (highpass > 0) {
+		const filter = ctx.createBiquadFilter();
+		filter.type = 'highpass';
+		filter.frequency.value = highpass;
+		filter.connect(ctx.destination);
+		output = filter;
+	}
+	const engine = createEngine(ctx, output);
+	engine.setVolume(DEFAULT_VOLUME);
 	build(engine);
 	return { buffer: await ctx.startRendering(), rate };
 }
+
+/** The game's default volume, so measurements describe what a player hears. */
+const DEFAULT_VOLUME = 0.6;
 
 /** Peak amplitude of one voice, rendered offline. 0 when offline audio is missing. */
 export async function renderPeak(voice: Voice, seconds = 1.2): Promise<number> {
@@ -88,9 +125,37 @@ export async function renderPeak(voice: Voice, seconds = 1.2): Promise<number> {
 	return result ? peakOf(result.buffer) : 0;
 }
 
+/** What a phone speaker can actually reproduce: peak above 400 Hz. */
+export async function renderBandPeak(voice: Voice, seconds = 1.2): Promise<number> {
+	const result = await render(seconds, (engine) => engine.play(voice, 0), 400);
+	return result ? peakOf(result.buffer) : 0;
+}
+
+/** RMS of the decay after the attack — the reverb's contribution. */
+export async function renderTail(voice: Voice, seconds = 1.2): Promise<number> {
+	const result = await render(seconds, (engine) => engine.play(voice, 0), 400);
+	if (!result) return 0;
+	const data = result.buffer.getChannelData(0);
+	const from = Math.floor(result.rate * 0.5);
+	let sum = 0;
+	let count = 0;
+	for (let i = from; i < data.length; i++) {
+		sum += data[i] * data[i];
+		count += 1;
+	}
+	return count > 0 ? Math.sqrt(sum / count) : 0;
+}
+
 /** Peak of the bed once it has faded in. */
 export async function renderBedPeak(seconds = 6): Promise<number> {
 	const result = await render(seconds, (engine) => engine.startBed(0));
+	if (!result) return 0;
+	return peakOf(result.buffer, result.rate * Math.max(0, seconds - 2));
+}
+
+/** The bed above 400 Hz, so it can be compared with a tap on equal terms. */
+export async function renderBedBandPeak(seconds = 6): Promise<number> {
+	const result = await render(seconds, (engine) => engine.startBed(0), 400);
 	if (!result) return 0;
 	return peakOf(result.buffer, result.rate * Math.max(0, seconds - 2));
 }

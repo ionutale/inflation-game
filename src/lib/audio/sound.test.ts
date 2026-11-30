@@ -19,11 +19,21 @@ describe('audio', () => {
 		await expect(renderBedPeak()).resolves.toBe(0);
 	});
 
-	it('stays silent when sound is off', async () => {
+	it('does not even create a context when sound is off', async () => {
 		const sound = await import('./sound');
+		const created: number[] = [];
+		vi.stubGlobal(
+			'AudioContext',
+			class {
+				constructor() {
+					created.push(1);
+				}
+			}
+		);
 		configureAudio({ ...DEFAULTS, sound: false });
-		const spy = vi.fn();
-		expect(spy).not.toHaveBeenCalled();
 		expect(() => sound.sfx('ui')).not.toThrow();
+		expect(created).toHaveLength(0);
+		vi.unstubAllGlobals();
+		configureAudio({ ...DEFAULTS });
 	});
 });

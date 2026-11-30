@@ -66,7 +66,7 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
 	return buffer;
 }
 
-export function createEngine(ctx: BaseAudioContext): Engine {
+export function createEngine(ctx: BaseAudioContext, output: AudioNode = ctx.destination): Engine {
 	const time = () => ctx.currentTime;
 
 	/** Every voice lands here: dry to the tone shelf, a little into the room. */
@@ -84,13 +84,17 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 	compressor.attack.value = 0.003;
 	compressor.release.value = 0.12;
 
-	shelf.connect(compressor).connect(master).connect(ctx.destination);
+	shelf.connect(compressor).connect(master).connect(output);
 
 	const reverb = ctx.createConvolver();
+	// `normalize` scales a full-scale impulse down to near-silence. Set it
+	// before assigning the buffer: after assignment it has no effect.
+	reverb.normalize = false;
 	reverb.buffer = impulse(ctx);
 	const wet = ctx.createGain();
-	wet.gain.value = 0.9;
-	reverb.connect(wet).connect(compressor);
+	wet.gain.value = 3;
+	// The room sits behind the same tone shelf as the dry signal.
+	reverb.connect(wet).connect(shelf);
 
 	function impulse(source: BaseAudioContext): AudioBuffer {
 		const seconds = 1.1;
@@ -98,8 +102,13 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 		const buffer = source.createBuffer(2, length, source.sampleRate);
 		for (let channel = 0; channel < 2; channel++) {
 			const data = buffer.getChannelData(channel);
+			// A one-pole lowpass darkens the tail so the reverb is felt, not heard
+			// as white noise.
+			let previous = 0;
 			for (let i = 0; i < length; i++) {
-				data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3.2);
+				const white = Math.random() * 2 - 1;
+				previous = previous * 0.72 + white * 0.28;
+				data[i] = previous * Math.pow(1 - i / length, 3.2) * 0.045;
 			}
 		}
 		return buffer;
@@ -135,7 +144,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 		envelope(body.gain, at, attack, dur, level);
 
 		let tail: AudioNode = body;
-		if (pan !== 0) {
+		if (pan !== 0 && typeof ctx.createStereoPanner === 'function') {
 			const panner = ctx.createStereoPanner();
 			panner.pan.value = pan;
 			body.connect(panner);
@@ -175,7 +184,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 			const octave = ctx.createOscillator();
 			octave.type = 'sine';
 			octave.frequency.setValueAtTime(Math.max(20, freq * 2), at);
-			octave.connect(overtone).connect(body);
+			octave.connect(overtone).connect(out);
 			octave.start(at);
 			octave.stop(at + attack + dur + 0.02);
 		}
@@ -188,7 +197,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 		envelope(gain.gain, at, attack, dur, level);
 
 		let tail: AudioNode = gain;
-		if (pan !== 0) {
+		if (pan !== 0 && typeof ctx.createStereoPanner === 'function') {
 			const panner = ctx.createStereoPanner();
 			panner.pan.value = pan;
 			gain.connect(panner);
@@ -239,14 +248,15 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 			}
 			case 'confirm': {
 				const out = voiceBus(0.18);
-				tone(out, at, { freq: 660, level: 0.12, dur: 0.32, attack: 0.004, partial: 0.1 });
-				tone(out, at + 0.09, { freq: 990, level: 0.09, dur: 0.26, attack: 0.004, partial: 0.06 });
+				tone(out, at, { freq: 660, level: 0.18, dur: 0.32, attack: 0.004, partial: 0.12 });
+				tone(out, at + 0.09, { freq: 990, level: 0.13, dur: 0.26, attack: 0.004, partial: 0.08 });
 				break;
 			}
 			case 'refuse': {
 				const out = voiceBus(0.06);
-				tone(out, at, { freq: 180, to: 120, type: 'triangle', level: 0.34, dur: 0.11, filterHz: 700 });
-				noise(out, at, { dur: 0.05, level: 0.1, freq: 400, q: 0.7 });
+				tone(out, at, { freq: 360, to: 240, type: 'triangle', level: 0.3, dur: 0.11, filterHz: 1600 });
+				noise(out, at, { dur: 0.035, level: 0.1, freq: 1200, q: 0.9 });
+				noise(out, at, { dur: 0.05, level: 0.08, freq: 500, q: 0.7 });
 				break;
 			}
 			case 'alarm': {
@@ -258,7 +268,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 					level: 0.16,
 					dur: 0.6,
 					attack: 0.04,
-					vibrato: { rate: 6, cents: 14 }
+					vibrato: { rate: 6, cents: 60 }
 				});
 				tone(out, at, { freq: 70, level: 0.08, dur: 0.5, attack: 0.05 });
 				break;
@@ -297,6 +307,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 
 	let bedGain: GainNode | null = null;
 	let bedSources: AudioScheduledSourceNode[] = [];
+	let bedFadeEndsAt = 0;
 
 	function startBed(at = time()): void {
 		if (bedGain) return;
@@ -306,6 +317,7 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 		gain.gain.exponentialRampToValueAtTime(BED_LEVEL, at + 4);
 		gain.connect(shelf);
 		bedGain = gain;
+		bedFadeEndsAt = at + 4;
 
 		const sources: AudioScheduledSourceNode[] = [];
 
@@ -398,12 +410,13 @@ export function createEngine(ctx: BaseAudioContext): Engine {
 	}
 
 	function duck(at = time()): void {
-		if (!bedGain) return;
+		// The bed is still arriving; let it arrive rather than cancelling its fade.
+		if (!bedGain || at < bedFadeEndsAt) return;
 		const param = bedGain.gain;
 		const level = BED_LEVEL * BED_DUCK;
 		param.cancelScheduledValues(at);
 		param.setTargetAtTime(level, at, 0.04);
-		param.setTargetAtTime(BED_LEVEL, at + 0.32, 0.16);
+		param.setTargetAtTime(BED_LEVEL, at + 0.24, 0.09);
 	}
 
 	function setVolume(volume: number): void {

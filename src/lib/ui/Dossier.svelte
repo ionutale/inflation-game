@@ -138,11 +138,17 @@
 		if (root) root.scrollTop = 0;
 	});
 
-	function act(run: () => boolean, okText: string, failText: string, id: string): boolean {
+	function act(
+		run: () => boolean,
+		okText: string,
+		failText: string,
+		id: string,
+		okVoice: 'confirm' | 'print' = 'confirm'
+	): boolean {
 		const ok = run();
 		note = { text: ok ? okText : failText, ok };
 		flashId = id;
-		sfx(ok ? 'confirm' : 'refuse');
+		sfx(ok ? okVoice : 'refuse');
 		buzz(ok ? 12 : 24);
 		clearTimeout(noteTimer);
 		noteTimer = window.setTimeout(() => {
@@ -372,7 +378,8 @@
 						() => onpush(amount),
 						`Printed $${amount}B into ${row.name}`,
 						'Not affordable, or this economy is still absorbing the last round',
-						`push-${amount}`
+						`push-${amount}`,
+						'print'
 					);
 				}}
 			>

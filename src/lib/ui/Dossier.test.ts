@@ -6,6 +6,9 @@ import { statsFor } from '../game/content/stats';
 import type { CountryState } from '../game/types';
 import { createWorld } from '../game/world';
 import Dossier from './Dossier.svelte';
+import { sfx } from '../audio/sound';
+
+vi.mock('../audio/sound', () => ({ sfx: vi.fn() }));
 
 const row = COUNTRIES.find((c) => c.name === 'Argentina')!;
 
@@ -82,6 +85,14 @@ describe('Dossier', () => {
 		const button = screen.getByTestId('capture-statistics');
 		expect(button).toHaveTextContent('+40% cover');
 		expect(button).toHaveTextContent('$4.0B');
+	});
+
+	it('sounds the press for money, and the reward chime for influence', async () => {
+		setup();
+		await userEvent.click(screen.getByTestId('push-small'));
+		expect(vi.mocked(sfx)).toHaveBeenCalledWith('print');
+		await userEvent.click(screen.getByTestId('capture-governor'));
+		expect(vi.mocked(sfx)).toHaveBeenCalledWith('confirm');
 	});
 
 	it('confirms an accepted action and explains a refusal', async () => {

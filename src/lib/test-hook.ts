@@ -22,8 +22,17 @@ export interface PrintTestApi {
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
 	/** Renders one voice offline and returns its peak amplitude. */
 	audioPeak: (voice: 'ui' | 'print' | 'confirm' | 'refuse' | 'alarm' | 'phase') => Promise<number>;
+	/** Peak above 400 Hz — what a phone speaker can actually reproduce. */
+	audioBandPeak: (voice: 'ui' | 'print' | 'confirm' | 'refuse' | 'alarm' | 'phase') => Promise<number>;
+	/** RMS of the decay, which is the reverb's contribution. */
+	audioTail: (voice: 'ui' | 'print' | 'confirm' | 'refuse' | 'alarm' | 'phase') => Promise<number>;
 	/** Renders the bed offline and returns its settled peak. */
 	audioBedPeak: () => Promise<number>;
+	/** The bed's peak above 400 Hz. */
+	audioBedBandPeak: () => Promise<number>;
+	/** How many sounds have reached the engine since the last reset. */
+	audioPlays: () => number;
+	audioResetPlays: () => void;
 }
 
 type TestWindow = Window & { __print?: PrintTestApi };
