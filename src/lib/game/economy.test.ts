@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from './content/countries';
 import { statsFor } from './content/stats';
 import { tickCountry } from './economy';
+import { applyPhases } from './phases';
 import type { CountryState } from './types';
 import { createWorld } from './world';
 
@@ -40,6 +41,7 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	officialFx: 100,
 	dollarization: 0,
 	depreciation: 0,
+	devaluation: 0,
 	fxRegime: 'float',
 	...over
 });
@@ -67,6 +69,44 @@ describe('currency reaches prices', () => {
 		);
 		expect(after.fx).toBeGreaterThan(after.officialFx);
 		expect(after.perceivedInflation).toBeLessThan(after.trueInflation - 0.5);
+	});
+
+	it('passes a one-off devaluation into prices in full', () => {
+		const calm = tickCountry(
+			base({ pushedUntil: 200, pushBacklog: 0, devaluation: 0 }),
+			0.001,
+			openState,
+			0
+		);
+		const broken = tickCountry(
+			base({ pushedUntil: 200, pushBacklog: 0, devaluation: 35 }),
+			0.001,
+			openState,
+			0
+		);
+		expect(broken.trueInflation).toBeGreaterThan(calm.trueInflation + 10);
+		expect(broken.devaluation).toBe(0);
+	});
+
+	it('breaks a peg before the country defaults', () => {
+		let country = base({
+			fxRegime: 'peg',
+			currencyPressure: 1,
+			reserves: 1.06,
+			pushedUntil: 300
+		});
+		let sawBreak = false;
+		for (let day = 0; day < 5; day++) {
+			country = tickCountry(country, 0.001, { ...openState, day }, 0);
+			const phased = applyPhases(country, country.daysInPhase);
+			if (phased.fxRegime === 'float') {
+				sawBreak = true;
+				expect(phased.phase, 'phase at break').not.toBe('default');
+				expect(phased.phase).not.toBe('fallen');
+			}
+			country = phased;
+		}
+		expect(sawBreak).toBe(true);
 	});
 
 	it('dollarises through a crisis and unwinds slowly afterwards', () => {

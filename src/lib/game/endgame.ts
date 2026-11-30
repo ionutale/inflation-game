@@ -16,11 +16,19 @@ const CRISIS = new Set<CountryPhase>(['run', 'default', 'fallen']);
 /** Days of complete inaction before the world stops expecting anything of you. */
 export const STAGNANT_AFTER_DAYS = 400;
 
+/** A country still on its feet, whatever its currency is doing. */
 function inCrisis(state: WorldState, id: CountryId): boolean {
 	const country = state.countries[id];
-	if (!country) return true;
-	// An abandoned currency is a failed currency, whatever its phase says.
-	return state.lost[id] === true || CRISIS.has(country.phase);
+	return !country || CRISIS.has(country.phase);
+}
+
+/**
+ * For the Last Anchor only: an abandoned currency is a failed haven, whatever
+ * its phase says. The Pact must keep counting governments, or the lose ending
+ * would disappear precisely when the player is winning.
+ */
+function hasFallen(state: WorldState, id: CountryId): boolean {
+	return inCrisis(state, id) || state.lost[id] === true;
 }
 
 /**
@@ -34,7 +42,7 @@ export function updateEndgame(state: WorldState): WorldState {
 
 	// The Last Anchor: with no safe haven left, there is nowhere to run to, and
 	// every solvent currency becomes a flight risk at once.
-	if (RESERVE_ISSUERS.every((id) => inCrisis(next, id))) {
+	if (RESERVE_ISSUERS.every((id) => hasFallen(next, id))) {
 		// Sticky: once there is no safe haven, every currency is a flight risk
 		// until it dies. Without the flag, the next day's spread would reset it.
 		next.lastAnchor = true;

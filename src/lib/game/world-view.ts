@@ -16,7 +16,7 @@ export function worstCurrency(world: WorldState): { id: string; change: number }
 	let worst: { id: string; change: number } | null = null;
 	for (const country of Object.values(world.countries)) {
 		if (world.lost[country.id]) continue;
-		const change = Math.max(0, 1 - country.fx / 100);
+		const change = Math.max(0, 1 - 100 / Math.max(1, country.fx));
 		if (!worst || change > worst.change) worst = { id: country.id, change };
 	}
 	return worst && worst.change > 0.01 ? worst : null;

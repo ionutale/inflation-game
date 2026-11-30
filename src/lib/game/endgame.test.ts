@@ -11,6 +11,15 @@ describe('endgame', () => {
 		expect(after.pactDays).toBeGreaterThan(0);
 	});
 
+	it('still signs the Pact when the damage is done through abandoned currencies', () => {
+		const state = { ...world(), credibility: 0 };
+		for (const id of TIER_ONE.slice(0, 7)) state.lost[id] = true;
+		const after = updateEndgame(state);
+		// Seven currencies are gone, but seven governments remain to sign: the
+		// Pact is exactly the threat the player has to beat, not a free win.
+		expect(after.pactDays).toBeGreaterThan(0);
+	});
+
 	it('resets the countdown when too few Tier 1 countries are left to sign', () => {
 		const state = { ...world(), credibility: 0, pactDays: 10 };
 		// Seven in crisis leaves five potential signatories, below the six needed.

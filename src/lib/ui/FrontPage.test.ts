@@ -24,8 +24,8 @@ describe('FrontPage', () => {
 
 	it('names the currency that died worst', () => {
 		const world = createEmptyWorld(3);
-		world.countries['Argentina'].fx = 20;
-		world.countries['Chile'].fx = 60;
+		world.countries['Argentina'].fx = 500;
+		world.countries['Chile'].fx = 250;
 		render(FrontPage, { world, onclose: () => {} });
 		const line = screen.getByTestId('worst-currency');
 		expect(line).toHaveTextContent('Argentina');

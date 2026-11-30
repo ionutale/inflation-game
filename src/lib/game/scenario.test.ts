@@ -43,6 +43,14 @@ describe('a full run', () => {
 			expect(c.dollarization, c.id).toBeLessThanOrEqual(1);
 		}
 		expect(Number.isFinite(w.euroFx)).toBe(true);
+		// A currency that saturates is a bug, not a hyperinflation. Anything still
+		// alive has a readable rate; at most one already-broken economy abandoned
+		// its money on its own.
+		for (const c of Object.values(w.countries)) {
+			expect(c.fx, c.id).toBeLessThan(1e6);
+			if (!w.lost[c.id]) expect(c.fx, c.id).toBeLessThan(10000);
+		}
+		expect(Object.values(w.lost).filter(Boolean).length).toBeLessThanOrEqual(1);
 	});
 
 	it('is worse when the player keeps printing', () => {
@@ -61,21 +69,34 @@ describe('a full run', () => {
 	});
 
 	it('can be won from a fresh world, by printing at the reserve issuers', () => {
-		// A player concentrates on the six reserve issuers: collapsing them removes
-		// the hard-money bloc that signs the Pact, and the rest of the world follows.
-		const commands = Array.from({ length: 72 }, (_, i) => ({
-			day: i * 15,
-			kind: 'push' as const,
-			country: RESERVE_ISSUERS[i % RESERVE_ISSUERS.length],
-			amount: 50
-		}));
-		// A run that has already built its income; you cannot print at Germany on
-		// day one, and you are not meant to.
+		// One economy at a time, as a player actually plays: printing all six in
+		// rotation never beats anyone's central bank.
+		const commands = [
+			...Array.from({ length: 40 }, (_, i) => ({
+				day: i * 15,
+				kind: 'push' as const,
+				country: 'Germany',
+				amount: 50
+			})),
+			...Array.from({ length: 40 }, (_, i) => ({
+				day: 600 + i * 15,
+				kind: 'push' as const,
+				country: 'Switzerland',
+				amount: 50
+			})),
+			...Array.from({ length: 40 }, (_, i) => ({
+				day: 600 + i * 15,
+				kind: 'push' as const,
+				country: RESERVE_ISSUERS[i % 4],
+				amount: 50
+			}))
+		];
+		// A run that has already built its income, which is the real gate.
 		const start = createStandardWorld(7);
-		start.money = 20000;
-		const w = advance(start, 1000, commands, links);
-				expect(w.outcome).toBe('win');
-		expect(w.day).toBeLessThan(1000);
+		start.money = 4000;
+		const w = advance(start, 1100, commands, links);
+		expect(w.outcome).toBe('win');
+		expect(w.day).toBeLessThan(1100);
 	});
 
 	it('devalues a country the player actually prints into', () => {

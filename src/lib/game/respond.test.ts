@@ -43,6 +43,18 @@ describe('the world responds', () => {
 		expect(after.lost['Argentina']).toBe(true);
 	});
 
+	it('abandons a currency whose rate has already collapsed', () => {
+		const state = world();
+		const country = state.countries['Argentina'];
+		country.capture = 1;
+		country.trueInflation = 55;
+		country.dollarization = 0.95;
+		country.fx = 20000;
+		country.fxRegime = 'float';
+		const { state: after } = respondOnce(state);
+		expect(after.lost['Argentina']).toBe(true);
+	});
+
 	it('does not re-abandon an economy that already uses foreign money', () => {
 		const state = world();
 		const country = state.countries['Ecuador'];

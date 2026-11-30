@@ -3,6 +3,7 @@ import {
 	FX_LOSS_DOLLARIZATION,
 	FX_LOSS_INFLATION,
 	FX_LOSS_PREMIUM,
+	FX_LOSS_RATE,
 	IMF_COOLDOWN
 } from './balance';
 import { premiumOf } from './fx';
@@ -70,7 +71,9 @@ export function respondOnce(state: WorldState, defaultedThisTick: string[] = [])
 		if (
 			country.fxRegime !== 'dollarized' &&
 			country.dollarization >= FX_LOSS_DOLLARIZATION &&
-			(country.trueInflation > FX_LOSS_INFLATION || premium > FX_LOSS_PREMIUM)
+			(country.trueInflation > FX_LOSS_INFLATION ||
+				premium > FX_LOSS_PREMIUM ||
+				country.fx >= FX_LOSS_RATE)
 		) {
 			next.lost[id] = true;
 			events.push({ day: next.day, kind: 'fall', country: id, note: 'dollarized' });

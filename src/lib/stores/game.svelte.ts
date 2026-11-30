@@ -78,10 +78,21 @@ export class GameStore {
 	}
 
 	/** Resumes the saved run, if there is one. */
+	/** Saves written before the currency have no openness map. */
+	private ensureOpenness(): void {
+		if (
+			Object.keys(this.world.openness ?? {}).length === 0 &&
+			Object.keys(this.openness).length > 0
+		) {
+			this.world.openness = this.openness;
+		}
+	}
+
 	resume(): boolean {
 		const saved = loadWorld();
 		if (!saved) return false;
 		this.world = saved;
+		this.ensureOpenness();
 		this.started = true;
 		this.queue = [];
 		this.accumulator = 0;
@@ -169,6 +180,7 @@ export class GameStore {
 	/** Consumes real elapsed time. Public so the rule is testable without rAF. */
 	advanceBy(elapsedMs: number): void {
 		if (this.speed === 0 || !this.started) return;
+		this.ensureOpenness();
 
 		this.accumulator += elapsedMs * this.speed;
 		const due = Math.floor(this.accumulator / DAY_MS);

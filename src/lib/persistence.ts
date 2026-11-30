@@ -55,6 +55,7 @@ function normalise(world: WorldState): WorldState {
 		if (typeof country.officialFx !== 'number') country.officialFx = country.fx;
 		if (typeof country.dollarization !== 'number') country.dollarization = 0;
 		if (typeof country.depreciation !== 'number') country.depreciation = 0;
+		if (typeof country.devaluation !== 'number') country.devaluation = 0;
 		if (!country.fxRegime) country.fxRegime = regimeOf(country.id);
 	}
 	return world;

@@ -61,6 +61,9 @@ export function tickCountry(
 		PASS_THROUGH_CAP,
 		(FX_PASS_THROUGH * openness * officialMove) / 365
 	);
+	// A peg breaking is a one-off: the whole devaluation reaches prices today,
+	// not the single-day slice a per-day cap would allow.
+	const shockPp = Math.max(0, stepped.devaluation) * FX_PASS_THROUGH * openness;
 
 	// Nothing fails on its own. While nobody is printing into this economy the
 	// central bank wins: prices converge back to target and the spiral unwinds.
@@ -83,7 +86,10 @@ export function tickCountry(
 	const trueInflation = !active
 		? Math.max(
 				0,
-				CALM_ANCHOR + (stepped.trueInflation - CALM_ANCHOR) * (1 - CALM_COOLING) + marketPp
+				CALM_ANCHOR +
+					(stepped.trueInflation - CALM_ANCHOR) * (1 - CALM_COOLING) +
+					marketPp +
+					shockPp
 			)
 		: Math.max(
 				0,
@@ -92,7 +98,8 @@ export function tickCountry(
 					arriving * taxBase -
 					stabiliser +
 					PRICE_DRIFT +
-					marketPp
+					marketPp +
+					shockPp
 			);
 
 	// Captured statistics offices and pliant press hide the truth; a free press
@@ -105,7 +112,7 @@ export function tickCountry(
 	const frozen = state.day < state.deniabilityUntil;
 	// Under a peg or controls the published basket uses the official rate, so the
 	// import bill the public is told about is smaller than the one at the port.
-	const publishedTruth = trueInflation - marketPp + officialPp;
+	const publishedTruth = trueInflation - marketPp - shockPp + officialPp + shockPp;
 	const perceivedInflation = frozen
 		? stepped.perceivedInflation
 		: Math.max(0, publishedTruth * (1 - concealed));
@@ -172,6 +179,7 @@ export function tickCountry(
 		pushBacklog,
 		wageIndexation,
 		dollarization,
+		devaluation: 0,
 		// Credibility is the world's, and it is settled in `advance` once per day.
 		collapseInDays: c.collapseInDays,
 		gdpWeight: c.gdpWeight

@@ -30,6 +30,7 @@ const base = (over: Partial<CountryState> = {}): CountryState => ({
 	officialFx: 100,
 	dollarization: 0,
 	depreciation: 0,
+	devaluation: 0,
 	fxRegime: 'float',
 	controls: false,
 	imfUntil: 0,
@@ -112,6 +113,15 @@ describe('stepCurrency', () => {
 		expect(broken.reserves).toBeGreaterThan(0);
 		expect(broken.phase).not.toBe('default');
 		expect(broken.depreciation).toBeGreaterThan(1000);
+		// The one-off loss is carried to prices, not squeezed into one capped day.
+		expect(broken.devaluation).toBeCloseTo(35, 0);
+
+		const late = stepCurrency(
+			base({ fxRegime: 'peg', currencyPressure: 0.8, reserves: 1.05 }),
+			100,
+			100
+		);
+		expect(late.fxRegime).toBe('float');
 	});
 
 	it('freezes the official rate under capital controls', () => {
@@ -164,18 +174,30 @@ describe('stepEuroFx', () => {
 		base({ id: 'Germany', fxRegime: 'euro', currencyPressure: pressure, gdpWeight: 0.1 });
 
 	it('crawls when the euro area is calm', () => {
-		const next = stepEuroFx(100, { Germany: member(0.2) });
+		const next = stepEuroFx(100, { Germany: member(0.2) }, 100);
 		expect(next).toBeGreaterThan(100);
 		expect(next).toBeLessThan(101);
 	});
 
 	it('weakens when a euro member is under pressure', () => {
-		const calm = stepEuroFx(100, { Germany: member(0.2) });
-		const hot = stepEuroFx(100, { Germany: member(1) });
+		const calm = stepEuroFx(100, { Germany: member(0.2) }, 100);
+		const hot = stepEuroFx(100, { Germany: member(1) }, 100);
 		expect(hot).toBeGreaterThan(calm);
 	});
 
+	it('moves with a member’s inflation, not only its pressure', () => {
+		const calm = stepEuroFx(100, { Germany: member(0.5) }, 100);
+		const inflating = stepEuroFx(
+			100,
+			{ Germany: { ...member(0.5), trueInflation: 300 } },
+			100
+		);
+		expect(inflating).toBeGreaterThan(calm + 0.1);
+	});
+
 	it('ignores non-members', () => {
-		expect(stepEuroFx(100, { Argentina: base({ currencyPressure: 1 }) })).toBeCloseTo(100.01, 2);
+		expect(
+			stepEuroFx(100, { Argentina: base({ currencyPressure: 1 }) }, 100)
+		).toBeCloseTo(100.01, 2);
 	});
 });

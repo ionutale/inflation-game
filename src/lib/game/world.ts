@@ -55,6 +55,7 @@ export function createWorld(options: {
 			fx: 100,
 			officialFx: 100,
 			depreciation: 0,
+			devaluation: 0,
 			fxRegime: regimeOf(row.name),
 			dollarization: regimeOf(row.name) === 'dollarized' ? 1 : 0
 		};

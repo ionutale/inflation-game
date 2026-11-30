@@ -25,9 +25,12 @@ describe('advance', () => {
 	it('moves the euro for every member at once', () => {
 		const start = world();
 		start.countries['Germany'].currencyPressure = 1;
+		start.countries['Germany'].trueInflation = 300;
 		start.countries['France'].currencyPressure = 1;
+		start.countries['France'].trueInflation = 300;
 		const after = advance(start, 1, [], noLinks);
-		expect(after.euroFx).toBeGreaterThan(100);
+		// More than the 4% crawl: the members' inflation reached the euro.
+		expect(after.euroFx).toBeGreaterThan(100.1);
 		expect(after.countries['Germany'].fx).toBe(after.euroFx);
 		expect(after.countries['France'].fx).toBe(after.euroFx);
 		expect(after.countries['Argentina'].fx).not.toBe(after.euroFx);

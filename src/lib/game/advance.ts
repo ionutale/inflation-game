@@ -109,7 +109,7 @@ export function advance(
 		}
 
 		// One currency, one rate: the euro moves once, before any member ticks.
-		current.euroFx = stepEuroFx(current.euroFx, current.countries);
+		current.euroFx = stepEuroFx(current.euroFx, current.countries, current.credibility);
 
 		const mods = modifiers(current);
 		const ids = Object.keys(current.countries).sort();

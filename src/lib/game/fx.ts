@@ -1,5 +1,6 @@
 import {
 	FX_CRAWL,
+	FX_MAX,
 	FX_CRED_RISK,
 	FX_INFLATION_GAIN,
 	FX_PRESSURE_GAIN,
@@ -46,7 +47,7 @@ export function premiumOf(country: Pick<CountryState, 'fx' | 'officialFx'>): num
 
 function moveRate(country: CountryState, annual: number): number {
 	const fx = finite(country.fx) > 0 ? country.fx : 100;
-	return Math.min(1e9, fx * (1 + annual / 365 / 100));
+	return Math.min(FX_MAX, fx * (1 + annual / 365 / 100));
 }
 
 /**
@@ -81,7 +82,9 @@ export function stepCurrency(
 	}
 
 	// Breaking before zero cover keeps a devaluation distinct from a default.
-	if (country.fxRegime === 'peg' && reserves <= PEG_BREAK_AT) {
+	// One month of cover, measured after the day's own drain, so a peg does not
+	// linger a day below the line.
+	if (country.fxRegime === 'peg' && reserves <= PEG_BREAK_AT + 0.05) {
 		const officialFx = (finite(country.officialFx) > 0 ? country.officialFx : 100) * (1 + PEG_BREAK);
 		return {
 			...country,
@@ -89,7 +92,8 @@ export function stepCurrency(
 			fx: officialFx,
 			officialFx,
 			fxRegime: 'float',
-			depreciation: PEG_BREAK * 365 * 100
+			depreciation: PEG_BREAK * 365 * 100,
+			devaluation: finite(country.devaluation) + PEG_BREAK * 100
 		};
 	}
 
@@ -104,19 +108,25 @@ export function stepCurrency(
 /** The euro is one currency: its members' pressure is felt by all of them. */
 export function stepEuroFx(
 	euroFx: number,
-	countries: Record<CountryId, CountryState>
+	countries: Record<CountryId, CountryState>,
+	credibility: number
 ): number {
+	// Sorted, as everywhere else in the tick: floating-point addition must not
+	// depend on the order the state happened to be built in.
+	const ids = Object.keys(countries).sort();
 	let weight = 0;
-	let pressure = 0;
-	for (const country of Object.values(countries)) {
+	let annual = 0;
+	for (const id of ids) {
+		const country = countries[id];
 		if (country.fxRegime !== 'euro') continue;
 		const w = Math.max(0, finite(country.gdpWeight));
 		weight += w;
-		pressure += Math.min(1, Math.max(0, finite(country.currencyPressure))) * w;
+		annual += annualDepreciation(country, credibility) * w;
 	}
 
-	const average = weight > 0 ? pressure / weight : 0;
-	const annual = FX_CRAWL + FX_PRESSURE_GAIN * Math.pow(Math.max(0, average - 0.4), 2);
+	// The euro carries the whole area's inflation, not just its pressure.
+	const average = weight > 0 ? annual / weight : FX_CRAWL;
+	const rate = Math.max(FX_CRAWL, average);
 	const base = finite(euroFx) > 0 ? euroFx : 100;
-	return Math.min(1e9, base * (1 + annual / 365 / 100));
+	return Math.min(FX_MAX, base * (1 + rate / 365 / 100));
 }

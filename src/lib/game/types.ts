@@ -44,6 +44,8 @@ export interface CountryState {
 	dollarization: number;
 	/** Last day's annualised market depreciation, for the dossier. */
 	depreciation: number;
+	/** Percentage points of a one-off devaluation still to reach prices. */
+	devaluation: number;
 	/** What this country can do with its own money. */
 	fxRegime: FxRegime;
 	/** Capital controls are on: this country's trade links are halved. */

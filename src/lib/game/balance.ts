@@ -141,5 +141,11 @@ export const FX_LOSS_INFLATION = 200;
 /** Parallel premium above which an abandoned currency is lost. */
 export const FX_LOSS_PREMIUM = 1;
 
+/** Exchange-rate index above which a currency is finished. */
+export const FX_LOSS_RATE = 10000;
+
+/** Hard ceiling on the index, so no screen or save can hold an absurd number. */
+export const FX_MAX = 1e6;
+
 /** Unrest per day per unit of parallel premium. */
 export const FX_PREMIUM_UNREST = 0.01;

@@ -74,8 +74,8 @@ describe('Dossier', () => {
 	});
 
 	it('shows how far the currency has fallen, with no premium under a float', () => {
-		setup({ fx: 37, officialFx: 37, fxRegime: 'float' });
-		expect(screen.getByTestId('dossier-fx')).toHaveTextContent('63%');
+		setup({ fx: 270, officialFx: 270, fxRegime: 'float' });
+		expect(screen.getByTestId('dossier-fx')).toHaveTextContent('−63%');
 		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('float');
 		expect(screen.queryByTestId('dossier-premium')).not.toBeInTheDocument();
 	});

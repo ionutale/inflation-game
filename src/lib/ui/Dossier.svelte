@@ -67,8 +67,8 @@
 
 	const rung = $derived(Math.max(0, LADDER.findIndex((step) => step.phase === country.phase)));
 	const progress = $derived(phaseProgress(country));
-	/** How much of the currency is gone since day 1. */
-	const fxChange = $derived(Math.round((1 - country.fx / 100) * 100));
+	/** How much of the currency is gone since day 1. `fx` rises as it weakens. */
+	const fxChange = $derived(Math.round((1 - 100 / Math.max(1, country.fx)) * 100));
 	const premium = $derived(Math.round(premiumOf(country) * 100));
 	const dollarization = $derived(Math.round(country.dollarization * 100));
 

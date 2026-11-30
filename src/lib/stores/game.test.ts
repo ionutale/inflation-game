@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { saveWorld } from '../persistence';
 import { GameStore } from './game.svelte';
 
 const store = () => {
@@ -50,6 +51,19 @@ describe('game store loop', () => {
 		const next = new GameStore(1);
 		expect(next.resume()).toBe(true);
 		expect(next.world.day).toBe(day);
+	});
+
+	it('restores trade openness for saves written before the currency', async () => {
+		localStorage.clear();
+		const game = new GameStore(1);
+		await game.load();
+		game.begin('stimulus', 'Argentina');
+		saveWorld({ ...game.world, openness: {} });
+
+		const resumed = new GameStore(2);
+		await resumed.load();
+		expect(resumed.resume()).toBe(true);
+		expect(Object.keys(resumed.world.openness).length).toBeGreaterThan(100);
 	});
 
 	it('pauses when speed is zero', () => {
