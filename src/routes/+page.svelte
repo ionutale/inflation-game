@@ -32,7 +32,14 @@
 	import { loadSettings, type Settings } from '../lib/settings';
 	import Objectives from '../lib/ui/Objectives.svelte';
 	import { objectives } from '../lib/game/objectives';
-	import { configureAudio, sfx, startBed, stopBed } from '../lib/audio/sound';
+	import {
+		configureAudio,
+		renderBedPeak,
+		renderPeak,
+		sfx,
+		startBed,
+		stopBed
+	} from '../lib/audio/sound';
 	import { hasOnboarded, markOnboarded } from '../lib/prefs';
 	import { isDoubleTap } from '../lib/ui/tap';
 	import Ticker from '../lib/ui/Ticker.svelte';
@@ -359,6 +366,8 @@
 				view = { ...view, ...flyTo({ ...view }, { country, zoom: FLY_ZOOM }, 1) };
 				draw();
 			},
+			audioPeak: (voice) => renderPeak(voice),
+			audioBedPeak: () => renderBedPeak(),
 			projectCountry: (name) => {
 				const country = geometry.find((g) => g.name === name);
 				return country ? countryCentroid(view, country) : { x: 0, y: 0, visible: false };

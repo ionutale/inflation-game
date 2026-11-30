@@ -20,6 +20,10 @@ export interface PrintTestApi {
 	start: (origin: 'stimulus' | 'energy' | 'war' | 'emerging', country: string) => void;
 	headline: () => string;
 	projectCountry: (name: string) => { x: number; y: number; visible: boolean };
+	/** Renders one voice offline and returns its peak amplitude. */
+	audioPeak: (voice: 'ui' | 'print' | 'confirm' | 'refuse' | 'alarm' | 'phase') => Promise<number>;
+	/** Renders the bed offline and returns its settled peak. */
+	audioBedPeak: () => Promise<number>;
 }
 
 type TestWindow = Window & { __print?: PrintTestApi };

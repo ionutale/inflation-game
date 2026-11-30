@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { configureAudio } from './sound';
+import { configureAudio, renderBedPeak, renderPeak } from './sound';
 import { DEFAULTS } from '../settings';
 
 describe('audio', () => {
@@ -12,6 +12,11 @@ describe('audio', () => {
 			sound.startBed();
 			sound.stopBed();
 		}).not.toThrow();
+	});
+
+	it('measures nothing where offline audio is missing', async () => {
+		await expect(renderPeak('ui')).resolves.toBe(0);
+		await expect(renderBedPeak()).resolves.toBe(0);
 	});
 
 	it('stays silent when sound is off', async () => {
