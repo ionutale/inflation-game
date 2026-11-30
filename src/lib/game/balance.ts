@@ -94,7 +94,7 @@ export const IMF_GRACE = 30;
 export const FX_CRAWL = 4;
 
 /** Annual percent added at pressure 1, quadratic above pressure 0.4. */
-export const FX_PRESSURE_GAIN = 300;
+export const FX_PRESSURE_GAIN = 260;
 
 /** Annual percent added when import cover is gone, before dollarisation. */
 export const FX_RUN_GAIN = 1400;
