@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	interface Props {
 		ondone: () => void;
 	}
@@ -17,7 +18,15 @@
 	const last = $derived(index === steps.length - 1);
 </script>
 
-<div class="tour" data-testid="onboarding" role="dialog" aria-modal="true" aria-label="How to play">
+<div
+	class="tour"
+	data-testid="onboarding"
+	role="dialog"
+	aria-modal="true"
+	aria-label="How to play"
+	in:fly={{ y: 18, duration: 200 }}
+	out:fade={{ duration: 140 }}
+>
 	<p class="count mono" data-testid="onboarding-step">{index + 1} / {steps.length}</p>
 	<h2>{steps[index].title}</h2>
 	<p class="body">{steps[index].body}</p>

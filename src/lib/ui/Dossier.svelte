@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	import { billions, duration, percent } from '../format';
 	import type { CountryRow } from '../game/content/countries';
 	import type { CountryState } from '../game/types';
@@ -160,6 +161,8 @@
 	tabindex="-1"
 	aria-modal="true"
 	aria-label="Country dossier"
+	in:fly={{ y: 90, duration: 240 }}
+	out:fly={{ y: 90, duration: 170 }}
 	onkeydown={(event) => event.key === 'Escape' && onclose()}
 >
 	<header class="head">

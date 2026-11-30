@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	import { ORIGINS, START_COUNTRIES, difficultyOf, type OriginId } from '../game/origins';
 	import { createEmptyWorld } from '../game/world';
 
@@ -21,7 +22,15 @@
 	}
 </script>
 
-<div class="start" data-testid="start" role="dialog" aria-modal="true" aria-label="Start a run">
+<div
+	class="start"
+	data-testid="start"
+	role="dialog"
+	aria-modal="true"
+	aria-label="Start a run"
+	in:fly={{ y: 28, duration: 260 }}
+	out:fade={{ duration: 160 }}
+>
 	<p class="kicker">Inflation Game</p>
 	<h1>You are the money</h1>
 	<p class="lede">Pick how you arrive, then pick where it starts. Nothing begins until you choose.</p>

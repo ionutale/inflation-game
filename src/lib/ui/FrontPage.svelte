@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	import { headlineFor } from '../game/headlines';
 	import type { WorldState } from '../game/types';
 
@@ -23,7 +24,15 @@
 	];
 </script>
 
-<div class="paper" data-testid="front-page" role="dialog" aria-modal="true" aria-label="The Front Page">
+<div
+	class="paper"
+	data-testid="front-page"
+	role="dialog"
+	aria-modal="true"
+	aria-label="The Front Page"
+	in:fly={{ y: 18, duration: 200 }}
+	out:fade={{ duration: 140 }}
+>
 	<div class="masthead">
 		<b>The Global Ledger</b>
 		<span class="mono">Day {world.day}</span>

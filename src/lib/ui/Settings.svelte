@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	import { DEFAULTS, saveSettings, type Settings as SettingsState } from '../settings';
 
 	interface Props {
@@ -24,7 +25,15 @@
 	] as const;
 </script>
 
-<div class="panel" data-testid="settings" role="dialog" aria-modal="true" aria-label="Settings">
+<div
+	class="panel"
+	data-testid="settings"
+	role="dialog"
+	aria-modal="true"
+	aria-label="Settings"
+	in:fly={{ y: 18, duration: 200 }}
+	out:fade={{ duration: 140 }}
+>
 	<header>
 		<h2>Settings</h2>
 		<button data-testid="settings-close" aria-label="Close settings" onclick={onclose}>✕</button>

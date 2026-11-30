@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	import type { Objective } from '../game/objectives';
 
 	interface Props {
@@ -11,7 +12,15 @@
 	let { list, claimed, onclaim, onclose }: Props = $props();
 </script>
 
-<div class="panel" data-testid="objectives" role="dialog" aria-modal="true" aria-label="Missions">
+<div
+	class="panel"
+	data-testid="objectives"
+	role="dialog"
+	aria-modal="true"
+	aria-label="Missions"
+	in:fly={{ y: 18, duration: 200 }}
+	out:fade={{ duration: 140 }}
+>
 	<header>
 		<div>
 			<p class="eyebrow">Mission</p>

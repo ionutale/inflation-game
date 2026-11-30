@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	export type Stat = 'cpi' | 'credibility';
 
 	import type { WorldState } from '../game/types';
@@ -64,7 +65,15 @@
 	}
 </script>
 
-<div class="help" data-testid="stat-help" role="dialog" aria-modal="true" aria-label={text.title}>
+<div
+	class="help"
+	data-testid="stat-help"
+	role="dialog"
+	aria-modal="true"
+	aria-label={text.title}
+	in:fly={{ y: 18, duration: 200 }}
+	out:fade={{ duration: 140 }}
+>
 	<div class="top">
 		<p class="eyebrow">Stat</p>
 		<h2 data-testid="stat-help-title">{text.title}</h2>

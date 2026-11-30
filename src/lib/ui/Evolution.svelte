@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade, fly } from 'svelte/transition';
 	import { EVOLUTIONS, canEvolve, describeEffect, owned } from '../game/evolutions';
 	import type { WorldState } from '../game/types';
 
@@ -17,7 +18,15 @@
 	] as const;
 </script>
 
-<div class="overlay" data-testid="evolution" role="dialog" aria-modal="true" aria-label="Evolve">
+<div
+	class="overlay"
+	data-testid="evolution"
+	role="dialog"
+	aria-modal="true"
+	aria-label="Evolve"
+	in:fly={{ y: 18, duration: 200 }}
+	out:fade={{ duration: 140 }}
+>
 	<header>
 		<div>
 			<p class="eyebrow">Evolve</p>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import Page from './+page.svelte';
@@ -30,8 +30,8 @@ describe('page', () => {
 		expect(screen.getByTestId('dossier-name')).toHaveTextContent('Argentina');
 
 		testApi().select(null);
-		await tick();
-		expect(screen.queryByTestId('dossier')).not.toBeInTheDocument();
+		// The dossier leaves on a transition, so removal is a frame away.
+		await waitFor(() => expect(screen.queryByTestId('dossier')).not.toBeInTheDocument());
 	});
 
 	it('selects a small country from a single tap at 1x zoom', async () => {
