@@ -198,6 +198,37 @@ describe('currency reaches prices', () => {
 		expect(high.trueInflation).toBeGreaterThan(low.trueInflation);
 	});
 
+	it('cools the wage spiral when unemployment is high', () => {
+		const tight = tickCountry(
+			base({ pushedUntil: 200, wageIndexation: 0.9, expectedInflation: 100, unemployment: 5 }),
+			0.001,
+			openState,
+			0
+		);
+		const slack = tickCountry(
+			base({ pushedUntil: 200, wageIndexation: 0.9, expectedInflation: 100, unemployment: 20 }),
+			0.001,
+			openState,
+			0
+		);
+		expect(slack.trueInflation).toBeLessThan(tight.trueInflation);
+	});
+
+	it('adds unrest when people have no work', () => {
+		const calm = tickCountry(base({ unemployment: 5 }), 0.001, openState, 0);
+		const grim = tickCountry(base({ unemployment: 20 }), 0.001, openState, 0);
+		expect(grim.unrest).toBeGreaterThan(calm.unrest);
+	});
+
+	it('updates jobs when inflation undershoots expectations', () => {
+		let country = base({ pushedUntil: 400, expectedInflation: 60, trueInflation: 10, unemployment: 6 });
+		for (let day = 0; day < 60; day++) {
+			country = tickCountry(country, 0.001, { ...openState, day }, 0);
+		}
+		expect(country.unemployment).toBeGreaterThan(7);
+		expect(country.outputGap).toBeLessThan(0);
+	});
+
 	it('updates beliefs, rates and debt once a day', () => {
 		const after = tickCountry(base(), 0.001, openState, 0);
 		expect(Number.isFinite(after.expectedInflation)).toBe(true);
