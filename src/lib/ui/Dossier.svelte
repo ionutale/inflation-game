@@ -74,6 +74,14 @@
 	const dollarization = $derived(Math.round(country.dollarization * 100));
 	const realRate = $derived(Math.round(country.policyRate - country.expectedInflation));
 	const interest = $derived(interestBurden(country).toFixed(1));
+	const gap = $derived(Math.round(country.outputGap));
+	const outputText = $derived(
+		gap > 0
+			? `Output +${gap}% above potential`
+			: gap < 0
+				? `Output −${Math.abs(gap)}% below potential`
+				: 'Output at potential'
+	);
 
 	/** How much of the truth the world is not being told. */
 	const hidden = $derived(
@@ -338,6 +346,17 @@
 		</p>
 	</section>
 
+	<section class="jobs">
+		<h3>Jobs</h3>
+		<p class="fx-line" data-testid="dossier-jobs">
+			<span data-testid="dossier-unemployment"
+				>Unemployment <b class="mono">{Math.round(country.unemployment)}%</b></span
+			>
+			<span aria-hidden="true"> · </span>
+			<span data-testid="dossier-output">{outputText}</span>
+		</p>
+	</section>
+
 	<section class="collapse" class:lost>
 		<span>{lost ? 'No currency left' : dead ? 'Already gone' : 'Collapses in'}</span>
 		<b class="mono" data-testid="dossier-collapse">{dead || lost ? '—' : duration(country.collapseInDays)}</b>
@@ -515,6 +534,15 @@
 	.fx-line b {
 		font-size: 1.05rem;
 		color: var(--ember-soft);
+	}
+
+	.jobs .fx-line {
+		font-size: 0.72rem;
+		color: var(--ink-dim);
+	}
+
+	.jobs .fx-line b {
+		font-size: 0.78rem;
 	}
 
 	.money .fx-line {

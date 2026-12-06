@@ -102,6 +102,22 @@ describe('Dossier', () => {
 		expect(screen.getByTestId('dossier-real')).toHaveTextContent('−195%');
 	});
 
+	it('shows the labour market in one line', () => {
+		setup({ unemployment: 12, outputGap: -3 });
+		expect(screen.getByTestId('dossier-unemployment')).toHaveTextContent('12%');
+		expect(screen.getByTestId('dossier-output')).toHaveTextContent('−3% below potential');
+	});
+
+	it('says when the economy is running hot', () => {
+		setup({ unemployment: 4, outputGap: 4 });
+		expect(screen.getByTestId('dossier-output')).toHaveTextContent('+4% above potential');
+	});
+
+	it('says when the economy is at potential', () => {
+		setup({ unemployment: 5, outputGap: 0 });
+		expect(screen.getByTestId('dossier-output')).toHaveTextContent('at potential');
+	});
+
 	it('shows the official lie when a peg is defended', () => {
 		setup({ fx: 120, officialFx: 100, fxRegime: 'peg' });
 		expect(screen.getByTestId('dossier-regime')).toHaveTextContent('peg');
