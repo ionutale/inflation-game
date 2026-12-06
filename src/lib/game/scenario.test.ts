@@ -79,6 +79,30 @@ describe('a full run', () => {
 		expect(['acute', 'run', 'default']).toContain(after.phase);
 	});
 
+	it('costs jobs to force inflation down', () => {
+		const reforms = [0, 30, 60, 90].map((day) => ({
+			day,
+			kind: 'ability' as const,
+			ability: 'reform' as const,
+			country: 'Argentina'
+		}));
+		const squeezed = advance(createStandardWorld(7), 120, reforms, links).countries['Argentina'];
+		const leftAlone = advance(createStandardWorld(7), 120, [], links).countries['Argentina'];
+		expect(squeezed.unemployment).toBeGreaterThan(leftAlone.unemployment);
+	});
+
+	it('keeps output and jobs inside their bounds', () => {
+		const w = advance(createStandardWorld(3), 900, [], links);
+		for (const c of Object.values(w.countries)) {
+			expect(Number.isFinite(c.outputGap), c.id).toBe(true);
+			expect(c.outputGap, c.id).toBeGreaterThanOrEqual(-15);
+			expect(c.outputGap, c.id).toBeLessThanOrEqual(10);
+			expect(Number.isFinite(c.unemployment), c.id).toBe(true);
+			expect(c.unemployment, c.id).toBeGreaterThanOrEqual(0);
+			expect(c.unemployment, c.id).toBeLessThanOrEqual(40);
+		}
+	});
+
 	it('keeps beliefs, rates and debt inside their bounds', () => {
 		const w = advance(createStandardWorld(3), 900, [], links);
 		for (const c of Object.values(w.countries)) {
