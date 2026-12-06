@@ -63,6 +63,11 @@ function normalise(world: WorldState): WorldState {
 		if (!Number.isFinite(country.policyRate)) {
 			country.policyRate = policyFor(country.expectedInflation, country.cbIndependence);
 		}
+		if (!Number.isFinite(country.outputGap)) country.outputGap = 0;
+		if (!Number.isFinite(country.unemployment)) {
+			const inflation = Number.isFinite(country.trueInflation) ? country.trueInflation : 0;
+			country.unemployment = Math.min(25, Math.max(5, 5 + inflation / 50));
+		}
 		if (!country.fxRegime) country.fxRegime = regimeOf(country.id);
 	}
 	return world;

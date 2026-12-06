@@ -47,6 +47,17 @@ describe('createWorld', () => {
 		expect(built.countries['Argentina'].policyRate).toBeGreaterThan(10);
 	});
 
+	it('opens at potential, with unemployment that matches the inflation', () => {
+		const built = world();
+		for (const c of Object.values(built.countries)) {
+			expect(c.outputGap, c.id).toBe(0);
+			expect(c.unemployment, c.id).toBeGreaterThanOrEqual(5);
+			expect(c.unemployment, c.id).toBeLessThanOrEqual(25);
+		}
+		expect(built.countries['Switzerland'].unemployment).toBeCloseTo(5, 1);
+		expect(built.countries['Argentina'].unemployment).toBeGreaterThan(7);
+	});
+
 	it('is deterministic for a seed', () => {
 		expect(JSON.stringify(world(5))).toBe(JSON.stringify(world(5)));
 		expect(JSON.stringify(world(5))).not.toBe(JSON.stringify(world(6)));

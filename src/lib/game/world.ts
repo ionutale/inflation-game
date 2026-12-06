@@ -59,6 +59,8 @@ export function createWorld(options: {
 			devaluation: 0,
 			expectedInflation: s.startingInflation,
 			policyRate: policyFor(s.startingInflation, s.cbIndependence),
+			outputGap: 0,
+			unemployment: Math.min(25, Math.max(5, 5 + s.startingInflation / 50)),
 			fxRegime: regimeOf(row.name),
 			dollarization: regimeOf(row.name) === 'dollarized' ? 1 : 0
 		};

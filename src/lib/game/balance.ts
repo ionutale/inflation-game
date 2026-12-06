@@ -191,3 +191,39 @@ export const DEBT_MAX = 400;
 
 /** Most of the debt stock inflation can wipe out in a year, percent. */
 export const DEBT_EROSION_MAX = 10;
+
+/** Gap points lost per point of real interest rate. */
+export const REAL_DEMAND = 10;
+
+/** Gap points per point of inflation surprise. */
+export const SURPRISE_DEMAND = 5;
+
+/** Share of the output gap closed each day. */
+export const GAP_RETURN = 0.02;
+
+/** Unemployment that inflation does not move. */
+export const NATURAL_UNEMPLOYMENT = 5;
+
+/** Gap points per point of unemployment (Okun). */
+export const OKUN = 0.5;
+
+/** Share of the gap to target unemployment closed each day. */
+export const U_SPEED = 0.05;
+
+/** How much slack cuts the wage spiral, at 15 points of excess unemployment. */
+export const SLACK = 0.5;
+
+/** Unrest per day per 10 points of excess unemployment. */
+export const UNREST_JOBS = 0.002;
+
+/** Primary deficit added per 10 points of excess unemployment, percent of GDP. */
+export const UI_COST = 0.4;
+
+/** Output gap floor, percent of potential. */
+export const GAP_MIN = -15;
+
+/** Output gap ceiling, percent of potential. */
+export const GAP_MAX = 10;
+
+/** Unemployment ceiling, percent of the labour force. */
+export const U_MAX = 40;

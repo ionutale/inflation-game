@@ -31,6 +31,8 @@ describe('persistence', () => {
 			delete (country as Partial<typeof country>).fxRegime;
 			delete (country as Partial<typeof country>).expectedInflation;
 			delete (country as Partial<typeof country>).policyRate;
+			delete (country as Partial<typeof country>).outputGap;
+			delete (country as Partial<typeof country>).unemployment;
 		}
 		delete (legacy as Partial<typeof legacy>).euroFx;
 		delete (legacy as Partial<typeof legacy>).openness;
@@ -50,6 +52,9 @@ describe('persistence', () => {
 			expect(Number.isFinite(c.expectedInflation)).toBe(true);
 			expect(c.expectedInflation).toBeCloseTo(c.trueInflation, 6);
 			expect(Number.isFinite(c.policyRate)).toBe(true);
+			expect(c.outputGap).toBe(0);
+			expect(c.unemployment).toBeGreaterThanOrEqual(5);
+			expect(c.unemployment).toBeLessThanOrEqual(25);
 		}
 		expect(loaded.countries['Argentina'].fxRegime).toBe('float');
 	});

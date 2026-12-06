@@ -50,6 +50,10 @@ export interface CountryState {
 	expectedInflation: number;
 	/** Annualised percent the central bank charges. */
 	policyRate: number;
+	/** Percent of potential output; negative is slack. */
+	outputGap: number;
+	/** Percent of the labour force out of work. */
+	unemployment: number;
 	/** What this country can do with its own money. */
 	fxRegime: FxRegime;
 	/** Capital controls are on: this country's trade links are halved. */
