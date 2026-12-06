@@ -4,7 +4,10 @@ import {
 	GAP_RETURN,
 	NATURAL_UNEMPLOYMENT,
 	OKUN,
+	REAL_CAP_GAP,
 	REAL_DEMAND,
+	SUPPLY_SHOCK,
+	SURPRISE_CAP,
 	SURPRISE_DEMAND,
 	U_MAX,
 	U_SPEED
@@ -35,9 +38,17 @@ export function stepReal(
 	expectedInflation: number
 ): CountryState {
 	const gapBefore = clamp(finite(country.outputGap), GAP_MIN, GAP_MAX);
-	const surprise = finite(trueInflation) - finite(expectedInflation);
-	// Annual percentage points of demand, converted to a daily gap move.
-	const demand = -REAL_DEMAND * finite(realRate) + SURPRISE_DEMAND * surprise;
+	// A level gap that persisted would be a permanent boom; cap it. Real rates
+	// beyond ±10% stop adding demand. High inflation is a supply shock, not a
+	// stimulus: prices stop coordinating production.
+	const surprise = clamp(
+		finite(trueInflation) - finite(expectedInflation),
+		-SURPRISE_CAP,
+		SURPRISE_CAP
+	);
+	const real = clamp(finite(realRate), -REAL_CAP_GAP, REAL_CAP_GAP);
+	const supply = SUPPLY_SHOCK * Math.max(0, finite(trueInflation) - 20);
+	const demand = -REAL_DEMAND * real + SURPRISE_DEMAND * surprise - supply;
 
 	const gap = clamp(
 		gapBefore + demand / 365 - GAP_RETURN * gapBefore,

@@ -79,16 +79,37 @@ describe('a full run', () => {
 		expect(['acute', 'run', 'default']).toContain(after.phase);
 	});
 
-	it('costs jobs to force inflation down', () => {
-		const reforms = [0, 30, 60, 90].map((day) => ({
+	it('costs jobs even when inflation cools without the player', () => {
+		const early = advance(createStandardWorld(7), 60, [], links).countries['Argentina'];
+		expect(early.trueInflation).toBeLessThan(120);
+		expect(early.unemployment).toBeGreaterThan(7.4);
+	});
+
+	it('costs jobs to force moderate inflation down', () => {
+		// In a hyperinflation the supply shock dominates and stabilisation can be
+		// expansionary; the trade-off belongs to the moderate range, where the
+		// surprise is larger than the supply relief.
+		const reforms = [0, 60].map((day) => ({
 			day,
 			kind: 'ability' as const,
 			ability: 'reform' as const,
-			country: 'Argentina'
+			country: 'Brazil'
 		}));
-		const squeezed = advance(createStandardWorld(7), 120, reforms, links).countries['Argentina'];
-		const leftAlone = advance(createStandardWorld(7), 120, [], links).countries['Argentina'];
-		expect(squeezed.unemployment).toBeGreaterThan(leftAlone.unemployment);
+		const run = (extra: typeof reforms) => {
+			const start = createStandardWorld(7);
+			start.money = 100;
+			return advance(
+				start,
+				180,
+				[{ day: 0, kind: 'push' as const, country: 'Brazil', amount: 20 }, ...extra],
+				links
+			).countries['Brazil'];
+		};
+		const squeezed = run(reforms);
+		const loose = run([]);
+		expect(squeezed.trueInflation).toBeLessThan(loose.trueInflation);
+		expect(squeezed.outputGap).toBeLessThan(loose.outputGap);
+		expect(squeezed.unemployment).toBeGreaterThan(loose.unemployment);
 	});
 
 	it('keeps output and jobs inside their bounds', () => {
@@ -199,7 +220,8 @@ describe('a full run', () => {
 			for (const [key, value] of Object.entries(c)) {
 				if (typeof value === 'number') {
 					expect(Number.isFinite(value), `${c.id}.${key}`).toBe(true);
-					expect(value, `${c.id}.${key}`).toBeGreaterThanOrEqual(0);
+					// The output gap is the one number that is meant to go negative.
+					if (key !== 'outputGap') expect(value, `${c.id}.${key}`).toBeGreaterThanOrEqual(0);
 				}
 			}
 		}

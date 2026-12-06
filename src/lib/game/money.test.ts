@@ -28,6 +28,14 @@ describe('money', () => {
 		const slack = world();
 		for (const c of Object.values(slack.countries)) c.outputGap = -15;
 		expect(incomePerDay(slack)).toBeLessThan(incomePerDay(full));
+
+		const deep = world();
+		for (const c of Object.values(deep.countries)) c.outputGap = -100;
+		expect(incomePerDay(deep)).toBeGreaterThanOrEqual(0.5 * (incomePerDay(full) - 0.5) + 0.5 - 1e-9);
+
+		const hot = world();
+		for (const c of Object.values(hot.countries)) c.outputGap = 100;
+		expect(incomePerDay(hot)).toBeLessThanOrEqual(1.2 * incomePerDay(full) + 1e-9);
 	});
 
 	it('refuses a push into a defaulted or fallen country', () => {

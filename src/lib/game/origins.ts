@@ -58,6 +58,11 @@ export function startWorld(options: {
 		chosen.phase = 'acute';
 	}
 
+	// Unemployment follows whatever inflation the origin actually left behind.
+	for (const country of Object.values(world.countries)) {
+		country.unemployment = Math.min(25, Math.max(5, 5 + country.perceivedInflation / 50));
+	}
+
 	return world;
 }
 

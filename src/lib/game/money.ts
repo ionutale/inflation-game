@@ -16,7 +16,7 @@ export function incomePerDay(state: WorldState): number {
 		if (state.lost[country.id]) continue;
 		// Capped: a hyperinflating country is a printing press, not a mint.
 		// A shrunken economy pays less, whatever its prices are doing.
-		const output = Math.min(1.2, Math.max(0.5, 1 + country.outputGap / 100));
+		const output = Math.min(1.2, Math.max(0.5, 1 + country.outputGap / 30));
 		total += ((Math.min(country.trueInflation, 100) / 100) * country.gdpWeight * output);
 	}
 	return BASE_TRICKLE + total * INCOME_RATE;

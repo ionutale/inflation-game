@@ -80,7 +80,7 @@ export function tickCountry(
 
 	// Wages chase what people expect, not what is happening; that is why a
 	// believable lie can hold the spiral down for a while. Slack weakens them.
-	const excessJobs = clamp((stepped.unemployment - NATURAL_UNEMPLOYMENT) / 15, 0, 0.6);
+	const excessJobs = clamp((stepped.unemployment - NATURAL_UNEMPLOYMENT) / 15, 0, 1);
 	const slack = 1 - SLACK * excessJobs;
 	const spiral =
 		stepped.wageIndexation * (1 + mods.indexation) * anticipated * INDEXATION_FEEDBACK * slack;
@@ -147,7 +147,9 @@ export function tickCountry(
 	const reserves = Math.max(0, stepped.reserves - RESERVE_DRAIN * drain);
 
 	const premium = premiumOf(stepped);
-	const jobs = stepReal(stepped, realRate, trueInflation, anticipated);
+	// Passive cooling is a normalisation, not a policy-driven boom: demand only
+	// answers to the real rate while the player's money is still in the economy.
+	const jobs = stepReal(stepped, active ? realRate : 0, trueInflation, anticipated);
 	const jobless = clamp((jobs.unemployment - NATURAL_UNEMPLOYMENT) / 10, 0, 1);
 	const unrest = clamp(
 		stepped.unrest +

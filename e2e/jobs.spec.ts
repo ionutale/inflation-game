@@ -23,6 +23,9 @@ test('a crisis country shows a jobs problem that survives the clock', async ({ p
 	await advanceDays(page, 120);
 	await expect(page.getByTestId('dossier-unemployment')).toContainText('%');
 	await expect(page.getByTestId('dossier-output')).toContainText('potential');
+	// The jobs problem must still be a problem after four months.
+	const after = (await page.getByTestId('dossier-unemployment').textContent()) ?? '';
+	expect(Number(after.match(/(\d+)%/)?.[1] ?? 0)).toBeGreaterThan(4);
 	expect(errors).toEqual([]);
 });
 

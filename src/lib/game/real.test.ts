@@ -53,6 +53,24 @@ describe('the real economy', () => {
 		expect(after.unemployment).toBeLessThan(8);
 	});
 
+	it('adds no demand when inflation is exactly as expected', () => {
+		const after = stepReal(base({ outputGap: -4 }), 0, 20, 20);
+		expect(after.outputGap).toBeGreaterThan(-4);
+		expect(after.outputGap).toBeLessThan(0);
+	});
+
+	it('treats high inflation as a supply shock, not a boom', () => {
+		const after = stepReal(base({ outputGap: 0 }), 0, 300, 300);
+		expect(after.outputGap).toBeLessThan(0);
+	});
+
+	it('a 10% real rate costs about two points of output at equilibrium', () => {
+		let after = base({ outputGap: 0, unemployment: 5 });
+		for (let day = 0; day < 400; day++) after = stepReal(after, 10, 20, 20);
+		expect(after.outputGap).toBeLessThan(-1);
+		expect(after.outputGap).toBeGreaterThan(-3);
+	});
+
 	it('cools with a high real rate', () => {
 		const after = stepReal(base(), 20, 20, 20);
 		expect(after.outputGap).toBeLessThan(0);

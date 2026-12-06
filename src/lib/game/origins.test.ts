@@ -57,6 +57,8 @@ describe('origins', () => {
 		expect(germany.countries['Germany'].officialFx).toBe(100);
 		expect(germany.countries['Germany'].dollarization).toBe(0);
 
+		expect(make('stimulus', 'Switzerland').countries['Switzerland'].unemployment).toBeCloseTo(5.8, 1);
+
 		const ecuador = make('stimulus', 'Ecuador');
 		expect(ecuador.countries['Ecuador'].fxRegime).toBe('dollarized');
 		expect(ecuador.countries['Ecuador'].dollarization).toBe(1);

@@ -46,9 +46,11 @@ Add to `CountryState`:
 ## The daily rules
 
 ```
-surprise = trueInflation − expectedInflation
-demand   = −REAL_DEMAND × realRate + SURPRISE_DEMAND × surprise
-gap     += demand / 100 − GAP_RETURN × gap
+surprise = clamp(trueInflation − expectedInflation, −30, +30)
+real     = clamp(realRate, −10, +10)
+supply   = SUPPLY_SHOCK × max(0, trueInflation − 20)
+demand   = −REAL_DEMAND × real + SURPRISE_DEMAND × surprise − supply
+gap     += demand / 365 − GAP_RETURN × gap
 gap      = clamp(gap, −15, +10)
 
 targetU  = NATURAL_UNEMPLOYMENT − OKUN × gap
@@ -60,12 +62,16 @@ Starting values: `gap = 0`; `unemployment` from the country's starting
 inflation (`5 + inflation/50`, capped 25) so Argentina opens with a labour
 problem and Switzerland does not.
 
-`REAL_DEMAND = 10` (a 10% real rate costs 1 point of gap), `SURPRISE_DEMAND = 5`
-(a 20-point inflation surprise costs 1 point), `GAP_RETURN = 0.02`,
-`NATURAL_UNEMPLOYMENT = 5`, `OKUN = 0.5`, `U_SPEED = 0.05`.
+`REAL_DEMAND = 3`, `SURPRISE_DEMAND = 3.5`, `SUPPLY_SHOCK = 1` (high
+inflation destroys output), `GAP_RETURN = 0.05`,
+`NATURAL_UNEMPLOYMENT = 5`, `OKUN = 1`, `U_SPEED = 0.08`.
+
+The supply term is why hyperinflation is a depression rather than a boom, and
+why stabilising from a hyperinflation can be expansionary. The jobs cost of
+disinflation lives in the moderate range, where the surprise dominates.
 
 **Wages.** The spiral is multiplied by
-`1 − SLACK × clamp((u − NATURAL) / 15, 0, 0.6)`, `SLACK = 0.5`: mass
+`1 − SLACK × clamp((u − NATURAL) / 15, 0, 1)`, `SLACK = 0.6`: mass
 unemployment cuts wage pressure by up to 60%.
 
 **Unrest.** `unrest += UNREST_JOBS × clamp((u − NATURAL)/10, 0, 1)`, with

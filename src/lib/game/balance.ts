@@ -193,31 +193,40 @@ export const DEBT_MAX = 400;
 export const DEBT_EROSION_MAX = 10;
 
 /** Gap points lost per point of real interest rate. */
-export const REAL_DEMAND = 10;
+export const REAL_DEMAND = 3;
 
 /** Gap points per point of inflation surprise. */
-export const SURPRISE_DEMAND = 5;
+export const SURPRISE_DEMAND = 3.5;
 
 /** Share of the output gap closed each day. */
-export const GAP_RETURN = 0.02;
+export const GAP_RETURN = 0.05;
 
 /** Unemployment that inflation does not move. */
 export const NATURAL_UNEMPLOYMENT = 5;
 
 /** Gap points per point of unemployment (Okun). */
-export const OKUN = 0.5;
+export const OKUN = 1;
 
 /** Share of the gap to target unemployment closed each day. */
-export const U_SPEED = 0.05;
+export const U_SPEED = 0.08;
 
 /** How much slack cuts the wage spiral, at 15 points of excess unemployment. */
-export const SLACK = 0.5;
+export const SLACK = 0.6;
 
 /** Unrest per day per 10 points of excess unemployment. */
 export const UNREST_JOBS = 0.002;
 
 /** Primary deficit added per 10 points of excess unemployment, percent of GDP. */
 export const UI_COST = 0.4;
+
+/** Real rates beyond this are treated as this, for demand. */
+export const REAL_CAP_GAP = 10;
+
+/** Inflation surprises beyond this are treated as this, for demand. */
+export const SURPRISE_CAP = 30;
+
+/** Gap points lost per point of inflation above 20% (a supply shock). */
+export const SUPPLY_SHOCK = 1;
 
 /** Output gap floor, percent of potential. */
 export const GAP_MIN = -15;

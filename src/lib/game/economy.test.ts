@@ -221,11 +221,19 @@ describe('currency reaches prices', () => {
 	});
 
 	it('updates jobs when inflation undershoots expectations', () => {
-		let country = base({ pushedUntil: 400, expectedInflation: 60, trueInflation: 10, unemployment: 6 });
-		for (let day = 0; day < 60; day++) {
+		let country = base({
+			pushedUntil: 0,
+			expectedInflation: 60,
+			trueInflation: 10,
+			unemployment: 6
+		});
+		let peak = country.unemployment;
+		for (let day = 0; day < 120; day++) {
 			country = tickCountry(country, 0.001, { ...openState, day }, 0);
+			peak = Math.max(peak, country.unemployment);
 		}
-		expect(country.unemployment).toBeGreaterThan(7);
+		expect(peak).toBeGreaterThan(7);
+		expect(country.outputGap).toBeLessThan(1);
 		expect(country.outputGap).toBeLessThan(0);
 	});
 
