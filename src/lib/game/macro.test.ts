@@ -151,6 +151,23 @@ describe('the fiscal step', () => {
 		expect(c.debtToGdp).toBeGreaterThan(80);
 	});
 
+	it('widens the deficit when unemployment rises', () => {
+		const run = (unemployment: number) => {
+			let c = base({
+				debtToGdp: 100,
+				expectedInflation: 2.5,
+				perceivedInflation: 2.5,
+				cbIndependence: 0.5,
+				currencyPressure: 0.1,
+				fiscalRoom: 0.5,
+				unemployment
+			});
+			for (let day = 0; day < 365; day++) c = stepMacro(c, 100);
+			return c.debtToGdp;
+		};
+		expect(run(20)).toBeGreaterThan(run(5));
+	});
+
 	it('keeps debt bounded and finite', () => {
 		const next = stepMacro(base({ debtToGdp: 399, fiscalRoom: 0 }), 100);
 		expect(Number.isFinite(next.debtToGdp)).toBe(true);

@@ -23,6 +23,13 @@ describe('money', () => {
 		expect(incomePerDay(hot)).toBeGreaterThan(incomePerDay(calm));
 	});
 
+	it('pays less when the economy is below potential', () => {
+		const full = world();
+		const slack = world();
+		for (const c of Object.values(slack.countries)) c.outputGap = -15;
+		expect(incomePerDay(slack)).toBeLessThan(incomePerDay(full));
+	});
+
 	it('refuses a push into a defaulted or fallen country', () => {
 		const state = world();
 		state.countries['Argentina'].phase = 'default';

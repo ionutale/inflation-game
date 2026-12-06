@@ -6,13 +6,15 @@ import {
 	EXPECT_LEARNING,
 	GROWTH,
 	MONEY_BASE,
+	NATURAL_UNEMPLOYMENT,
 	NEUTRAL_RATE,
 	POLICY_MAX,
 	REAL_CAP,
 	REAL_FLOOR,
 	PRESSURE_RISK,
 	PRIMARY_DEFICIT,
-	TAYLOR_SLOPE
+	TAYLOR_SLOPE,
+	UI_COST
 } from './balance';
 import { CALM_ANCHOR } from './balance';
 import type { CountryState } from './types';
@@ -95,7 +97,10 @@ export function stepMacro(country: CountryState, credibility: number): CountrySt
 	const risk = riskPremium(country);
 
 	const seigniorage = inflationTax(expected);
-	const primary = PRIMARY_DEFICIT * (1 - clamp(finite(country.fiscalRoom), 0, 1));
+	// Automatic stabilisers: a jobs crisis widens the deficit without a decision.
+	const jobless = clamp((finite(country.unemployment) - NATURAL_UNEMPLOYMENT) / 10, 0, 2);
+	const primary =
+		PRIMARY_DEFICIT * (1 - clamp(finite(country.fiscalRoom), 0, 1)) + UI_COST * jobless;
 	// Nominal rates are not the debt arithmetic: GDP inflates too. The burden is
 	// the real rate plus the risk spread, minus real growth.
 	// Much debt is indexed or foreign-currency: inflation cannot wipe the whole
